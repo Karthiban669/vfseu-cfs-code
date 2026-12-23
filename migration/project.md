@@ -6,15 +6,22 @@ This is the single source for scope, foundational choices, permissions, and adap
 
 | Setting | Value |
 |---|---|
-| Template app ID | sample-app |
-| Confirmed app name / app ID | UNCONFIRMED |
-| Project root | UNCONFIRMED |
-| Main PHP application path | UNCONFIRMED |
-| Main-project confirmation date/reference | NOT_CONFIRMED |
-| Legacy revision / source snapshot | UNRECORDED |
+| Template app ID | sample-app (starter metadata, superseded) |
+| Confirmed app name / app ID | CFS / cfs (full product name UNCONFIRMED) |
+| Project root | d:\react-node-projects\vfseu-cfs-aicode |
+| Main PHP application path | legacy/CFS (deployed path per conn.php: /var/www/html/vfseu_mioot/…) |
+| Main-project confirmation date/reference | 2026-12-23, user answer in session ("legacy/CFS") |
+| Legacy revision / source snapshot | Unversioned drop (legacy/ is git-ignored). Snapshot 2026-12-23: SHA-256 over sorted per-file hashes of legacy/CFS *.php/*.js/*.html/*.json (excluding node_modules, flags) = 1557b043c73d4aa83194d0d06a7a2a78d3050a7262f7439cab6e75f7d3864245; legacy/globalAPIs/db/db_functions.php = 08485f3afb26fe0c565ba9dc5811e68ce796e837c9e9ddfe97dde37cd2ca8985 |
 | Migration documentation path | migration/ |
 | Modern target path | modern-repo/ |
-| Consolidation model | UNDECIDED: single legacy app or explicitly agreed consolidation |
+| Consolidation model | Single legacy app: legacy/CFS (user, 2026-12-23) |
+
+### Main application surface (shallow, setup-level)
+
+- `legacy/CFS/index.html` + `legacy/CFS/assets/` — built SPA bundle (React; source not supplied, see GAP-002).
+- `legacy/CFS/api/<Endpoint>/index.php` — 9 endpoint folders: GetCity, GetCountry, IamLive, formSubmission, getCaptcha, getLanguageStrings, getReason, getSession, pii-nlp. Shared: conn.php, cors.php, conParams.php (credentials — not read), commonFns.php, piiDetector.php, piiNlpClient.php, spokenNumberDetector.php.
+- `legacy/CFS/pii-guard/server/` — Node PII-detection service (`app.js`), called by piiNlpClient.php at a loopback address. Part of the main app.
+- Backup copies `*.php-30-11-2026` are not live code; dependency candidates only if referenced.
 
 ## Derived dependency boundaries
 
@@ -22,6 +29,9 @@ Populate from main-project include/require/autoload references, then confirm sco
 
 | Dependency path | Main-app reference evidence | Relevant symbols/surface | Allowed depth | Confirmation reference |
 |---|---|---|---|---|
+| legacy/globalAPIs/db/db_functions.php | legacy/CFS/api/conn.php:5-9 (`$globalDb` path, included when the file exists; else local PDO + local DBQuery class at conn.php:11-49) | `Database::getInstance`, `getConnection`; `DBQuery` (query, queryMail, find, insert, update, delete, sanitise, rowCount) | Symbol-level for these symbols | CONFIRMED 2026-12-23, user answer in session |
+
+No other include/require from legacy/CFS reaches globalAPIs. The other globalAPIs folders (BGRemover, FileUploads*, GraphMail, SMTPMail, SendEmailNofication, admin, cLogin, vLogin, corporate, forms, etc.) and the dated db_functions*.php copies are OUT OF SCOPE (user confirmed 2026-12-23) unless discovery finds a reference. External HTTP targets (partner console ticket API in commonFns.php `createPartnerConsoleTicket`; vfsglobal.com links) are integrations, not libraries — see GAP-003.
 
 ## Roles and UI
 
@@ -86,4 +96,4 @@ Default: requested documentation and target-code writing only. No installs, buil
 
 ## Git conventions
 
-Reuse the host project's convention if present. Starter suggestions: `discover/<app>/<slug>`, `implement/<app>/<slug>`, `chore/<slug>`, `fix/<slug>`; short-lived branches from the agreed base. Base/stable branch: UNCONFIRMED. Conventional Commits with Why/What and optional Notes/Refs. Local commit never implies push.
+Reuse the host project's convention if present. Starter suggestions: `discover/<app>/<slug>`, `implement/<app>/<slug>`, `chore/<slug>`, `fix/<slug>`; short-lived branches from the agreed base. Base/working branch: `uat` (user instruction 2026-12-23: "work in only uat not in main branch"). Do not commit to or push `main`. Conventional Commits with Why/What and optional Notes/Refs. Local commit never implies push.
