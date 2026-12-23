@@ -4,18 +4,18 @@ One compact inventory for confirmed pages, HTTP endpoints, callbacks, and jobs. 
 
 | Item ID | Kind | Path / URL + method / trigger | Role | Caller or scheduler evidence | Reachability | Feature/flow IDs | Source revision | Analysis status |
 |---|---|---|---|---|---|---|---|---|
-| PG-01 | PAGE | SPA route `/` (form) | customer | assets/index-*.js router | CANDIDATE | FND, FORM | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| PG-02 | PAGE | SPA route `/login` | customer | assets/index-*.js router | CANDIDATE | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
+| PG-01 | PAGE | SPA route `/` (form) | customer | assets/index-*.js router | CANDIDATE | FND, FORM | legacy snapshot 2026-12-23 (project.md) | PARTIAL (FND done, FORM pending) |
+| PG-02 | PAGE | SPA route `/login` | customer | assets/index-*.js router | CANDIDATE | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
 | PG-03 | PAGE | SPA route `/success` | customer | assets/index-*.js router | CANDIDATE | FORM | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| PG-04 | PAGE | SPA route `/session-expired` | customer | assets/index-*.js router | CANDIDATE | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| PG-05 | PAGE | SPA route `/access-denied` | customer | assets/index-*.js router | CANDIDATE | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-01 | ENDPOINT | POST api/getSession/ | customer | bundle `getSession/` (client_pub, mac_id) | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-02 | ENDPOINT | POST api/getCaptcha/ | customer | bundle `getCaptcha/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-03 | ENDPOINT | POST api/IamLive/ | customer | bundle `IamLive/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-04 | ENDPOINT | POST api/getLanguageStrings/ | customer | bundle `getLanguageStrings/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-05 | ENDPOINT | POST api/GetCountry/ | customer | bundle `GetCountry/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-06 | ENDPOINT | POST api/GetCity/ | customer | bundle `GetCity/` (country_id, mission_id) | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
-| EP-07 | ENDPOINT | POST api/getReason/ | customer | bundle `getReason/` (country_id, mission_id) | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
+| PG-04 | PAGE | SPA route `/session-expired` | customer | assets/index-*.js router | CANDIDATE | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| PG-05 | PAGE | SPA route `/access-denied` | customer | assets/index-*.js router | CANDIDATE | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-01 | ENDPOINT | POST api/getSession/ | customer | bundle `getSession/` (client_pub, mac_id) | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-02 | ENDPOINT | POST api/getCaptcha/ | customer | bundle `getCaptcha/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-03 | ENDPOINT | POST api/IamLive/ | customer | bundle `IamLive/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-04 | ENDPOINT | POST api/getLanguageStrings/ | customer | bundle `getLanguageStrings/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-05 | ENDPOINT | POST api/GetCountry/ | customer | bundle `GetCountry/` | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-06 | ENDPOINT | POST api/GetCity/ | customer | bundle `GetCity/` (country_id, mission_id) | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
+| EP-07 | ENDPOINT | POST api/getReason/ | customer | bundle `getReason/` (country_id, mission_id) | CONFIRMED | FND | legacy snapshot 2026-12-23 (project.md) | STATICALLY_DOCUMENTED (gaps) |
 | EP-08 | ENDPOINT | POST api/formSubmission/ | customer | bundle `formSubmission/` | CONFIRMED | FORM | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
 | EP-09 | ENDPOINT | POST api/pii-nlp/ | customer | bundle `pii-nlp/` (field, text, language_code) | CONFIRMED | FORM | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
 | SV-01 | ENDPOINT | pii-guard POST /api/validate-pii (loopback :3001) | internal | api/piiNlpClient.php:38 | CONFIRMED | FORM | legacy snapshot 2026-12-23 (project.md) | NOT_ANALYZED |
