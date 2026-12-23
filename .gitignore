@@ -1,0 +1,21 @@
+# Legacy source, external credentials, and personal data never belong in commits.
+legacy/**
+!legacy/README.md
+.env
+.env.*
+!.env.example
+!.env.*.example
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+*.log
+*.sql
+*.dump
+*.bak
+uploads/
+private-data/
+captures-private/
+.DS_Store
+Thumbs.db
