@@ -198,6 +198,8 @@ No stored procedures. All statements are prepared with named parameters via `DBQ
 
 pii-nlp reads only pii_language_script (plus error_log on errors).
 
+> **Decision DEC-005 (2026-12-23):** the local fallback DBQuery in conn.php is live (global db_functions.php absent on servers, per user). Reproduce raw parameter binding and thrown PDO errors reaching the endpoint catch blocks; global-class consequences below are historical only.
+
 ## 6. Session state and idempotency
 
 - form_sessions.status 0 (getSession) → 1 + submitted_on, only on success, after the INSERT and the ticket call.

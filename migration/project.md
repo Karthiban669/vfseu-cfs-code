@@ -35,10 +35,10 @@ No other include/require from legacy/CFS reaches globalAPIs. The other globalAPI
 
 ## Roles and UI
 
-- Initial role hypothesis: customer, admin. Actual permissions and any other roles: UNCONFIRMED.
+- Roles: customer only (anonymous, referred from the VFS Global site); no admin role (DEC-003, 2026-12-23).
 - UI policy: preserve existing design, assets, wording, interactions, error states, and responsive behavior.
 - Visual baseline locations/version: UNRECORDED; use synthetic or pre-sanitized captures only.
-- Required business flows and excluded scope: UNCONFIRMED.
+- Required business flows: FND (flows/FND-foundation.md) and FORM (flows/FORM-submission.md); no admin pages, no scheduled jobs (DEC-003, 2026-12-23).
 
 ## Foundational choices
 
@@ -46,13 +46,14 @@ Read the decision records rather than carrying choices from another project. Do 
 
 | Choice | Selected value | Decision date/reference |
 |---|---|---|
-| Frontend framework/language | UNDECIDED | |
-| Backend framework/language | UNDECIDED | |
-| Package manager/workspace | UNDECIDED | |
+| Frontend framework/language | React + Vite (JavaScript/TypeScript per scaffold) | DEC-001, 2026-12-23 (open-questions Q1) |
+| Backend framework/language | Node.js + Express | DEC-001, 2026-12-23 (open-questions Q1) |
+| Package manager/workspace | npm workspaces | DEC-001, 2026-12-23 (open-questions Q1) |
 | Router/styling approach | UNDECIDED; preserve legacy appearance | |
-| Database driver/procedure access | UNDECIDED; existing DB and procedures retained | |
+| Database driver/procedure access | mysql2 (prepared statements); existing DB and procedures retained | DEC-001, 2026-12-23 (open-questions Q1) |
 | Authentication/session representation | UNDECIDED; preserve evidenced semantics | |
 | Validation/email/payment libraries | Choose only when required by a discovered flow | |
+| PII detection service | pii-guard merged into the Express backend (in-process) | DEC-002, 2026-12-23 |
 | Test/check commands | UNDECIDED; execution separately requested | |
 
 ## Database and PII
@@ -96,4 +97,4 @@ Default: requested documentation and target-code writing only. No installs, buil
 
 ## Git conventions
 
-Reuse the host project's convention if present. Starter suggestions: `discover/<app>/<slug>`, `implement/<app>/<slug>`, `chore/<slug>`, `fix/<slug>`; short-lived branches from the agreed base. Base/working branch: `uat` (user instruction 2026-12-23: "work in only uat not in main branch"). Do not commit to or push `main`. Conventional Commits with Why/What and optional Notes/Refs. Local commit never implies push.
+Reuse the host project's convention if present. Starter suggestions: `discover/<app>/<slug>`, `implement/<app>/<slug>`, `chore/<slug>`, `fix/<slug>`; short-lived branches from the agreed base. Base/working branch: `uat` (user instruction 2026-12-23: "work in only uat not in main branch"). Do not commit to or push `main`. GitHub default branch to become `uat` (DEC-015; not yet applied). Conventional Commits with Why/What and optional Notes/Refs. Local commit never implies push.

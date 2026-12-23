@@ -118,6 +118,8 @@ No stored procedures are called in this flow. All statements are prepared with n
 | FND-07 | R | `city_map ⋈ city_list WHERE country_id=? AND status=1 [AND mission_id=?] ORDER BY city_name` | GetCity:17-33 |
 | FND-08 | R | `reason_list_map ⋈ reason_list WHERE both status=1 AND country_id AND mission_id ORDER BY is_others, reason_name` | getReason:22-35 |
 
+> **Decision DEC-005 (2026-12-23):** the local fallback DBQuery in conn.php is live (global db_functions.php absent on servers, per user). Reproduce raw parameter binding and thrown PDO errors reaching the endpoint catch blocks; global-class consequences below are historical only.
+
 DBQuery variant (GAP-007):
 - Global `db_functions.php` trims every parameter and binds it as `htmlspecialchars(strip_tags(v), ENT_QUOTES)` (db_functions.php:45-48). SELECT/CALL → fetchAll, INSERT → lastInsertId, other → true (:52-68). **PDOException is logged and returns false, not thrown** (:69-74). Connection failure → `die()` with the PDO message (:15-17).
 - Local fallback (conn.php:28-42) binds raw values, and exceptions propagate.
