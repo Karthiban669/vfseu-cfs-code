@@ -19,5 +19,7 @@ Record foundational choices and scope decisions once; update the profile to poin
 | DEC-013 | 2026-12-23 | Tune PII false-positive rules? | No: copy the legacy detection rules and thresholds exactly; any tuning later as its own CHG | User decision | FORM-04, FORM-05, FORM-06 | User answer in session, open-questions Q38 | — |
 | DEC-014 | 2026-12-23 | NER model source: bundle files / download at startup | Bundle the same model files with the deployment and load them locally (allowLocalModels on, no Hub download at startup) | Removes the startup network dependency; same model and results | FORM-05 deployment | User answer in session, open-questions Q39 | — |
 | DEC-015 | 2026-12-23 | GitHub default branch: uat / main | Make uat the GitHub default branch (change not yet applied) | All work happens on uat | Repository settings | User answer in session, open-questions Q41 | — |
+| DEC-016 | 2026-12-23 | Language: JavaScript (ESM) / TypeScript | TypeScript for frontend and backend | User choice | modern-repo/frontend, modern-repo/backend (pii-guard detectors ported or wrapped with types) | User answer in session, scaffold-modern | — |
+| DEC-017 | 2026-12-23 | Frontend libraries: same as legacy + legacy CSS / react-router + fetch | react-router, axios, react-select; legacy CSS and assets ported as-is | Matches the legacy bundle; keeps the UI identical | modern-repo/frontend | User answer in session, scaffold-modern | — |
 
 Keep superseded decisions as history and identify the current one explicitly.

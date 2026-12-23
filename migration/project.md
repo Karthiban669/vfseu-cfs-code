@@ -46,10 +46,10 @@ Read the decision records rather than carrying choices from another project. Do 
 
 | Choice | Selected value | Decision date/reference |
 |---|---|---|
-| Frontend framework/language | React + Vite (JavaScript/TypeScript per scaffold) | DEC-001, 2026-12-23 (open-questions Q1) |
-| Backend framework/language | Node.js + Express | DEC-001, 2026-12-23 (open-questions Q1) |
+| Frontend framework/language | React + Vite, TypeScript | DEC-001, DEC-016 (2026-12-23) |
+| Backend framework/language | Node.js + Express, TypeScript | DEC-001, DEC-016 (2026-12-23) |
 | Package manager/workspace | npm workspaces | DEC-001, 2026-12-23 (open-questions Q1) |
-| Router/styling approach | UNDECIDED; preserve legacy appearance | |
+| Router/styling approach | react-router, axios, react-select; legacy CSS and assets ported as-is | DEC-017 (2026-12-23) |
 | Database driver/procedure access | mysql2 (prepared statements); existing DB and procedures retained | DEC-001, 2026-12-23 (open-questions Q1) |
 | Authentication/session representation | UNDECIDED; preserve evidenced semantics | |
 | Validation/email/payment libraries | Choose only when required by a discovered flow | |

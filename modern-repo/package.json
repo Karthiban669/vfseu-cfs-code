@@ -1,0 +1,19 @@
+{
+  "name": "cfs-modern",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Migrated CFS contact form (React + Vite frontend, Express backend). See ../migration/project.md.",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace frontend",
+    "dev:backend": "npm run dev --workspace backend",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
+  }
+}
