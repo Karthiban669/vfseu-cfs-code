@@ -68,6 +68,15 @@ export function pcreToJs(pattern: string): string {
   let inClass = false;
   let classFirst = false; // next char is the first of a class (a "]" there is literal)
 
+  // PCRE2 rejects a class escape followed by "-" and anything but "]" inside a class
+  // ("invalid range in character class", e.g. [\w-z]), so legacy takes the invalid-regex
+  // branch. In JS the expansion would form a valid range instead; refuse it here.
+  const rejectRangeAfterClassEscape = (): void => {
+    if (inClass && p.charAt(i) === "-" && i + 1 < n && p.charAt(i + 1) !== "]") {
+      throw new UntranslatablePatternError("range after class escape");
+    }
+  };
+
   while (i < n) {
     const c = p.charAt(i);
 
@@ -99,6 +108,7 @@ export function pcreToJs(pattern: string): string {
           i += 3;
         }
         out += translateProperty(d === "P", name);
+        rejectRangeAfterClassEscape();
         continue;
       }
       if (d === "x") {
@@ -126,12 +136,12 @@ export function pcreToJs(pattern: string): string {
 
       i += 2;
       switch (d) {
-        case "d": out += "\\p{Nd}"; continue;
-        case "D": out += "\\P{Nd}"; continue;
-        case "w": out += inClass ? UCP_W_BODY : `[${UCP_W_BODY}]`; continue;
-        case "s": out += inClass ? UCP_S_BODY : UCP_S; continue;
-        case "h": out += inClass ? PCRE_H_BODY : `[${PCRE_H_BODY}]`; continue;
-        case "v": out += inClass ? PCRE_V_BODY : `[${PCRE_V_BODY}]`; continue;
+        case "d": out += "\\p{Nd}"; rejectRangeAfterClassEscape(); continue;
+        case "D": out += "\\P{Nd}"; rejectRangeAfterClassEscape(); continue;
+        case "w": out += inClass ? UCP_W_BODY : `[${UCP_W_BODY}]`; rejectRangeAfterClassEscape(); continue;
+        case "s": out += inClass ? UCP_S_BODY : UCP_S; rejectRangeAfterClassEscape(); continue;
+        case "h": out += inClass ? PCRE_H_BODY : `[${PCRE_H_BODY}]`; rejectRangeAfterClassEscape(); continue;
+        case "v": out += inClass ? PCRE_V_BODY : `[${PCRE_V_BODY}]`; rejectRangeAfterClassEscape(); continue;
         case "t": case "n": case "r": case "f": out += `\\${d}`; continue;
         case "e": out += "\\x1B"; continue;
         case "a": out += "\\x07"; continue;

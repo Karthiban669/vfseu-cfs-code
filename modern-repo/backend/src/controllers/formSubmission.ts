@@ -96,6 +96,8 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     const ticketId = await generateMiootTicketId();
 
     // $fail(): error_log row, sealed {status:0, message[, error_code][, field]}.
+    // Awaited at every call so a failure while logging or sealing reaches the catch below
+    // (CHG-021 generic reply) instead of escaping to the Express error handler.
     const fail = async (type: string, message: string, errorCode = "", fieldName = ""): Promise<void> => {
       await writeErrorLog(req, sid, EP, type, message);
       const body: Record<string, unknown> = { status: 0, message };
@@ -105,19 +107,19 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     };
 
     // §1.5 validation, first failure wins.
-    if (countryId === "") return fail("validation", "Please select the country where you will apply.");
-    if (cityId === "") return fail("validation", "Please select a city.");
-    if (firstName === "") return fail("validation", "First name is required.");
-    if (lastName === "") return fail("validation", "Last name is required.");
-    if (email === "") return fail("validation", "Email address is required.");
-    if (reasonId === "") return fail("validation", "Please select a reason.");
-    if (queryText === "") return fail("validation", "Please enter your query.");
+    if (countryId === "") return await fail("validation", "Please select the country where you will apply.");
+    if (cityId === "") return await fail("validation", "Please select a city.");
+    if (firstName === "") return await fail("validation", "First name is required.");
+    if (lastName === "") return await fail("validation", "Last name is required.");
+    if (email === "") return await fail("validation", "Email address is required.");
+    if (reasonId === "") return await fail("validation", "Please select a reason.");
+    if (queryText === "") return await fail("validation", "Please enter your query.");
     // CHG-020 / DEC-029: after the empty check, before the PII scan; counts code points of
     // the submitted text (FORM-submission.md §11 implementation record).
     if (codePoints(rawQueryText) > QUERY_MAX_CHARS) {
-      return fail("validation", "Please enter no more than 2000 characters.", "err_query_length");
+      return await fail("validation", "Please enter no more than 2000 characters.", "err_query_length");
     }
-    if (captcha === "") return fail("validation", "Please enter the captcha.", "err_captcha");
+    if (captcha === "") return await fail("validation", "Please enter the captcha.", "err_captcha");
 
     const expected = asciiLower(phpTrim(phpToString(session.captcha_code ?? "")));
     if (expected === "" || asciiLower(captcha) !== expected) {
@@ -130,22 +132,22 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
         sendJson(res, { status: 0, session_expired: 1, message: SESSION_EXPIRED_MESSAGE });
         return;
       }
-      return fail("validation", "Invalid captcha. Please try again.", "err_captcha_invalid");
+      return await fail("validation", "Invalid captcha. Please try again.", "err_captcha_invalid");
     }
 
-    if (!phpStringLooselyEqualsOne(privacy)) return fail("validation", "Please accept the Privacy Notice.");
-    if (!phpStringLooselyEqualsOne(terms)) return fail("validation", "Please accept the Terms & Conditions.");
+    if (!phpStringLooselyEqualsOne(privacy)) return await fail("validation", "Please accept the Privacy Notice.");
+    if (!phpStringLooselyEqualsOne(terms)) return await fail("validation", "Please accept the Terms & Conditions.");
 
     if (!NAME_RE.test(firstName) || !NAME_RE.test(lastName)) {
-      return fail("validation", "Names may only contain letters and spaces.");
+      return await fail("validation", "Names may only contain letters and spaces.");
     }
     for (const name of [firstName, lastName]) {
       const min = CJK_RE.test(name) ? 1 : 2;
       const len = codePoints(name);
-      if (len < min || len > 50) return fail("validation", "Names must be between 2 and 50 characters.");
+      if (len < min || len > 50) return await fail("validation", "Names must be between 2 and 50 characters.");
     }
-    if (Buffer.byteLength(email, "utf8") > 100) return fail("validation", "Email address must be at most 100 characters.");
-    if (!EMAIL_RE.test(email)) return fail("validation", "Please enter a valid email address.");
+    if (Buffer.byteLength(email, "utf8") > 100) return await fail("validation", "Email address must be at most 100 characters.");
+    if (!EMAIL_RE.test(email)) return await fail("validation", "Please enter a valid email address.");
 
     // §1.6 lookups (SQL verbatim; GAP-FORM-11: LIMIT 1 without ORDER BY kept).
     const countryRows = await dbSelect(
@@ -153,14 +155,14 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
       { country_id: countryId },
     );
     const country = countryRows[0];
-    if (!country) return fail("validation", "Invalid country.");
+    if (!country) return await fail("validation", "Invalid country.");
 
     const cityRows = await dbSelect(
       "SELECT cl.city_id, cl.city_name, cm.mission_id, cm.country_id FROM city_map cm INNER JOIN city_list cl ON cl.city_id = cm.city_id WHERE cl.city_id = :city_id AND cm.country_id = :country_id LIMIT 1",
       { city_id: cityId, country_id: countryId },
     );
     const city = cityRows[0];
-    if (!city) return fail("validation", "Invalid city.");
+    if (!city) return await fail("validation", "Invalid city.");
 
     missionId = missionId !== "" ? missionId : phpToString(city.mission_id ?? "");
 
@@ -175,7 +177,7 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
       { reason_id: reasonId, country_id: countryId, mission_id: missionId },
     );
     const reason = reasonRows[0];
-    if (!reason) return fail("validation", "Invalid reason.");
+    if (!reason) return await fail("validation", "Invalid reason.");
 
     const OTHERS = ["others", "other"];
     const isOthers =
@@ -183,13 +185,13 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
       OTHERS.includes(asciiLower(phpToString(reason.reason_code ?? ""))) ||
       OTHERS.includes(asciiLower(phpToString(reason.reason_name ?? "")));
     // CHG-010 rejected: legacy rule kept.
-    if (isOthers && reasonOther === "") return fail("validation", "Please describe the reason.");
+    if (isOthers && reasonOther === "") return await fail("validation", "Please describe the reason.");
 
     // §1.7 PII checks on the raw (trimmed, unfiltered) text; CHG-016 counts these.
     const scanCtx = newScanContext(sid);
     const queryScan = await scanPiiNlp(rawQueryText, languageCode, scanCtx);
     if (queryScan.blocked || queryScan.warned) {
-      return fail(
+      return await fail(
         "pii",
         piiBlockMessage(queryScan) || "Personally Identifiable Information (PII) detected in query text.",
         "err_pii",
@@ -199,7 +201,7 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     if (isOthers) {
       const othersScan = await scanPiiNlp(rawReasonOther, languageCode, scanCtx);
       if (othersScan.blocked || othersScan.warned) {
-        return fail(
+        return await fail(
           "pii",
           piiBlockMessage(othersScan) || "Personally Identifiable Information (PII) detected in others text.",
           "err_pii",
@@ -214,7 +216,7 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
       "UPDATE form_sessions SET status = 2 WHERE session_id = :session_id AND session_token = :session_token AND mac_id = :mac_id AND status = 0",
       sessionParams(sid, session),
     );
-    if (claimedRows < 1) return fail("session", "This session has already been submitted.");
+    if (claimedRows < 1) return await fail("session", "This session has already been submitted.");
     claimed = session;
 
     // §1.9 partner map.
