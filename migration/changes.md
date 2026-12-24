@@ -577,8 +577,8 @@ Acceptance scenarios: The synthetic ReDoS text returns within about 100 ms with 
 Human decision: Approved by user 2026-12-24 ("approve CHG-029, CHG-030 and CHG-031"), exact scope as proposed above
 Approval date and recognizable message/reference: 2026-12-24, user message in session after commit a1e84ca (static code-quality review)
 Implementation: modern-repo/backend src/services/pii/budgetedRegex.ts (eval worker, 100 ms per job from worker ready, terminate + respawn on timeout), src/services/pii/scanPii.ts (formatHighlights/postProcess async; pattern 3 via BudgetedRegex; worker crash -> config result, DEC-006 fail-closed). Code written 2026-12-24, typecheck passed RUN-007; timing test NOT_RUN
-Verification:
-Remaining gaps: A local synthetic timing test is needed to confirm the risk and the fix (requires authorization to run code)
+Verification: RUN-008 PASSED 2026-12-24 (synthetic timing test: attack stopped at ~105 ms with no hits, normal address still flagged, main thread responsive). Endpoint-level and worker-crash paths not run
+Remaining gaps: None for the timing check (RUN-008); worker-crash path untested
 Supersedes/superseded by:
 ```
 
