@@ -112,8 +112,8 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     if (email === "") return fail("validation", "Email address is required.");
     if (reasonId === "") return fail("validation", "Please select a reason.");
     if (queryText === "") return fail("validation", "Please enter your query.");
-    // CHG-020 / DEC-029: after the empty check, before the PII scan (code points of the
-    // submitted text; see report).
+    // CHG-020 / DEC-029: after the empty check, before the PII scan; counts code points of
+    // the submitted text (FORM-submission.md §11 implementation record).
     if (codePoints(rawQueryText) > QUERY_MAX_CHARS) {
       return fail("validation", "Please enter no more than 2000 characters.", "err_query_length");
     }

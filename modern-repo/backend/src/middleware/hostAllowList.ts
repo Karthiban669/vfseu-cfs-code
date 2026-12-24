@@ -1,5 +1,5 @@
 // FND-01 enforceAllowedHost (appendix §2): every endpoint, before the body is read.
-// A DB error here goes to the generic error handler (legacy: uncaught; GAP-FND-6 settlement).
+// A DB error here goes to the generic error handler (legacy: uncaught; CHG-024).
 import type { RequestHandler } from "express";
 import { isAllowedHost } from "../services/access.js";
 import { writeErrorLog } from "../services/errorLog.js";

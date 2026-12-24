@@ -153,7 +153,7 @@ function maskName(v: unknown): unknown {
   if (typeof v !== "string") return v;
   const chars = [...v];
   if (chars.length === 0) return v;
-  // DEC-027 "first + *** + last char"; a 1-character name is written once (see report).
+  // DEC-027 "first + *** + last char"; a 1-character name is written once (DEC-033).
   if (chars.length === 1) return `${chars[0]}***`;
   return `${chars[0]}***${chars[chars.length - 1]}`;
 }

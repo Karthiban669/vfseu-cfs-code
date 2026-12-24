@@ -11,7 +11,9 @@ export const pool = mysql.createPool({
   user: env.db.user,
   password: env.db.password,
   namedPlaceholders: true,
-  timezone: "Z", // PHP and MySQL both run in UTC (DEC-008)
+  // Converts JS Date values only; it does not set the MySQL session time zone. Session
+  // expiry relies on the MySQL server running in UTC (DEC-008); see proposed CHG-030.
+  timezone: "Z",
   dateStrings: true, // DEC-021: DATETIME stays a string; INT columns come back as numbers
   connectionLimit: 10,
 });

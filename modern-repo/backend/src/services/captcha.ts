@@ -11,7 +11,7 @@ const CAPTCHA_LENGTH = 6;
 const WIDTH = 200;
 const HEIGHT = 70;
 const INK = "#142864"; // rgb(20,40,100)
-// CHG-022: Liberation Serif Bold replaces monofont.ttf. File pending (GAP-026).
+// CHG-022: Liberation Serif Bold replaces monofont.ttf (file present; GAP-026 resolved).
 const FONT_PATH = fileURLToPath(new URL("../../assets/fonts/LiberationSerif-Bold.ttf", import.meta.url));
 const FONT_FAMILY = "CFSCaptchaSerif";
 const FONT_PX = 52; // (int)(70*0.56) = 39 pt at GD's 96 dpi
@@ -103,8 +103,9 @@ export async function renderCaptchaImage(lib: CanvasModule, code: string): Promi
       ctx.fillText(code, Math.max(4, x), y);
     } else {
       // Legacy imagestring(img, 5, 20, 25, ...) fallback. GD's built-in 9x15 bitmap font has
-      // no canvas equivalent: approximated with a 15px system monospace font in 9px cells
-      // (GAP-026). Renders no text if the host has no monospace font.
+      // no canvas equivalent: approximated with a 15px system monospace font in 9px cells.
+      // Not covered by a CHG/DEC; runs only if the font file is missing. Renders no text if
+      // the host has no monospace font.
       ctx.font = "15px monospace";
       ctx.textBaseline = "top";
       ctx.textAlign = "left";

@@ -135,7 +135,7 @@ Notes on the rules:
 - **Captcha (row 9):**
   - The stored code is the row loaded at decrypt time (`SELECT *` in loadSession).
   - Legacy never clears or rotates it.
-  - **CHG-012 (approved):** clear `captcha_code` after every check. After 5 failed attempts in one session, end the session with the FND session-expired reply. The counter storage is not settled (GAP-FORM-7).
+  - **CHG-012 (approved):** clear `captcha_code` after every check. After 5 failed attempts in one session, end the session with the FND session-expired reply. The counter storage is not settled (GAP-FORM-7). *Settled 2026-12-24: amended to clear only after a WRONG captcha; counter in memory (DEC-028).*
 - **Name length (row 13):**
   - `len` = `preg_match_all('/./us')`, i.e. the code-point count, newlines included.
   - `min` = 1 if the value contains any `[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]` (anywhere, `/u`), else 2.
@@ -187,7 +187,7 @@ Values are bound as strings, so MySQL implicit conversion applies. For example `
   - All three use error_code `err_pii`.
 - The logged error message holds type labels only, never values.
 - **CHG-016 (approved):** these submit-time scans count toward the 30-per-minute-per-session limit. Over the limit, the scan returns the `config` result (§4i).
-- **CHG-020 (approved):** query_text and reason_other are limited to 2000 characters, with a server check and a new message key. Where the check goes and its exact text are not yet specified (GAP-FORM-8).
+- **CHG-020 (approved):** query_text and reason_other are limited to 2000 characters, with a server check and a new message key. Where the check goes and its exact text are not yet specified (GAP-FORM-8). *Settled: DEC-029 (position, message, `err_query_length`); DEC-029 names query_text only.*
 
 ### 1.8 Double-submit check (:174-190)
 ```
@@ -195,7 +195,7 @@ SELECT id FROM form_sessions WHERE session_id = :session_id AND session_token = 
 ```
 - Params: sessionId, `session.session_token ?? ''`, `session.mac_id ?? ''`.
 - A non-empty result gives `$fail('session','This session has already been submitted.')`.
-- **CHG-013 (approved):** replace this with an atomic claim before the INSERT: a conditional UPDATE from status 0 to an in-progress value. Losers get the same message, and on failure the status goes back to 0. The in-progress value is not yet chosen (GAP-FORM-7).
+- **CHG-013 (approved):** replace this with an atomic claim before the INSERT: a conditional UPDATE from status 0 to an in-progress value. Losers get the same message, and on failure the status goes back to 0. The in-progress value is not yet chosen *(settled: 2, DEC-028)* (GAP-FORM-7).
 
 ### 1.9 Partner map (:192-209)
 ```
@@ -392,7 +392,7 @@ INSERT INTO ticket_api_log (session_id, session_token, request_id, payload, resp
    - `{status:0, message:"Something went wrong. Please try again later."}` (:38-42).
    - In practice only decrypt-stage DB errors reach this, because scan errors are swallowed or fail-closed.
 - A blocked scan is **not** logged by this endpoint.
-- Legacy has no length or rate limit here. CHG-016 adds 30 per minute per session. Whether CHG-020's 2000-character limit also applies here is open (GAP-FORM-8).
+- Legacy has no length or rate limit here. CHG-016 adds 30 per minute per session. Whether CHG-020's 2000-character limit also applies here is open (GAP-FORM-8). *Settled: yes (DEC-029); reply adds `field` (DEC-032).*
 
 ---
 
@@ -784,8 +784,8 @@ Pinned resolved versions (package-lock): `@huggingface/transformers` 3.8.1, `onn
 | GAP-FORM-4 | Model files are not in the snapshot. Unknown: which ONNX variant/dtype transformers 3.8.1 loaded from the Hub in legacy, and which model revision. Both are needed for identical scores (DEC-014 bundling). |
 | GAP-FORM-5 | libcurl behaviour not reproducible byte-exact in Node: error texts written to error_log / ticket_api_log, the redirect method conversion and max-redirect default, and proxy environment variables. |
 | GAP-FORM-6 | CHG-011 mask format and redaction marker are not specified. |
-| GAP-FORM-7 | CHG-013 in-progress status value (column type GAP-005) and its exact insertion point; CHG-012 attempt-counter storage (no new column). |
-| GAP-FORM-8 | CHG-020: check position, message text and key, and whether the 2000-character limit applies to pii-nlp `text`; whether the legacy 32768-byte limit (config block) is reproduced in-process. |
+| GAP-FORM-7 | CHG-013 in-progress status value (column type GAP-005) and its exact insertion point; CHG-012 attempt-counter storage (no new column). Settled: DEC-028. |
+| GAP-FORM-8 | CHG-020: check position, message text and key, and whether the 2000-character limit applies to pii-nlp `text`; whether the legacy 32768-byte limit (config block) is reproduced in-process. Settled: DEC-029, DEC-030, DEC-032. |
 | GAP-FORM-9 | CHG-016: limiter position (legacy hop is after the blank check and the script gate) and whether blank or script-blocked calls count. |
 | GAP-FORM-10 | In-process NER load-failure policy: regex-only (legacy) or fail startup. Settled: DEC-031 (regex-only). |
 | GAP-FORM-11 | City_map / mission_country_map / reason rows with `LIMIT 1` and no ORDER BY: the first row is DB-defined (same nature as GAP-FND-3). Keep the SQL verbatim. |

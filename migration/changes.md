@@ -562,3 +562,61 @@ Verification:
 Remaining gaps: GAP-FORM-2 (actual DB values) stays open; confirm no real pattern is refused once UAT access is approved
 Supersedes/superseded by:
 ```
+
+```
+CHG ID: CHG-029
+Status: PROPOSED
+Feature/flow IDs: FORM-04 (formSubmission scan and pii-nlp)
+Legacy behavior: formatHighlights runs three fixed format patterns with @preg_match_all. PCRE stops a runaway match at its backtrack/match limit; preg_match_all then returns false and that pattern contributes no hits
+Legacy evidence: flows/FORM-implementation-appendix.md §4f (pattern 3, :5-30), snapshot 2026-12-23; static code-quality review 2026-12-24
+Exact proposed behavior: Run format pattern 3 (street address) with a time budget of 100 ms per scan, in a worker thread so it can be stopped. If the budget runs out, stop the match and treat the pattern as having no hits, the same result legacy gives when its limit is hit. The pattern text, patterns 1 and 2, and all other steps stay unchanged
+Reason for change: Node's regex engine has no backtrack limit. A synthetic text such as "1 street a,b" followed by about 1,900 spaces and "!" makes pattern 3 try billions of paths and blocks every request on the server (ReDoS). The 2,000-character limit (CHG-020) and the 30-per-minute limit (CHG-016) do not prevent it
+Alternatives and tradeoffs: (a) Rewrite pattern 3 into an equivalent form that cannot backtrack badly: no worker, but the regex text changes and needs a careful equivalence review. (b) Use a linear-time regex library (RE2): no lookaround support, so the custom word boundaries would need rewriting. (c) Accept the risk. The budget cannot reproduce PCRE's exact limit; an input that PCRE finishes within its limit but takes over 100 ms in Node would lose its hits (very unlikely for real text)
+Impact: Format-hit detection for pattern 3 only; normal texts finish in well under 1 ms and are unaffected. Adds a small worker-thread cost per scan
+Acceptance scenarios: The synthetic ReDoS text returns within about 100 ms with no pattern-3 hit and the server keeps answering other requests; the synthetic "12 Main Street, Springfield" still gives the same hit as before
+Human decision:
+Approval date and recognizable message/reference:
+Implementation:
+Verification:
+Remaining gaps: A local synthetic timing test is needed to confirm the risk and the fix (requires authorization to run code)
+Supersedes/superseded by:
+```
+
+```
+CHG ID: CHG-030
+Status: PROPOSED
+Feature/flow IDs: FND-02 (session expiry), all DB writes using NOW()
+Legacy behavior: PHP and MySQL both run in UTC (ops fact, DEC-008); the connection does not set a time zone; created_on = NOW() and strtotime() agree only because both are UTC
+Legacy evidence: decisions.md DEC-008; flows/FND-implementation-appendix.md §6 (session age check), snapshot 2026-12-23; static code-quality review 2026-12-24
+Exact proposed behavior: Run SET time_zone = '+00:00' on every new mysql2 pool connection, so NOW() and DATETIME values are always UTC whatever the MySQL server's own zone is
+Reason for change: mysql2's timezone option only converts JS Date values and does nothing with dateStrings. If the MySQL server's zone ever differs from UTC, every session would expire at once (zone west of UTC) or never (zone east of UTC)
+Alternatives and tradeoffs: Keep relying on the ops fact (no code change; risk if a server is moved or reconfigured)
+Impact: None while the MySQL server is in UTC (current fact). Protects session expiry and all stored timestamps if it is not
+Acceptance scenarios: With a test MySQL session zone of -05:00, a new session is not reported as older than 30 minutes; with UTC, behaviour is identical to today
+Human decision:
+Approval date and recognizable message/reference:
+Implementation:
+Verification:
+Remaining gaps: None
+Supersedes/superseded by:
+```
+
+```
+CHG ID: CHG-031
+Status: PROPOSED
+Feature/flow IDs: FND-01 (request pipeline, every endpoint)
+Legacy behavior: $post = json_decode(file_get_contents('php://input'), true) ?: []. An unreadable body (too large for PHP, compressed, or invalid JSON) becomes [] and the endpoint still runs, normally ending in its own envelope or validation reply
+Legacy evidence: flows/FND-implementation-appendix.md §0 step 8 (commonFns.php:312-315), snapshot 2026-12-23; FND-foundation.md lists the target's limit as an implementer choice without legacy evidence; static code-quality review 2026-12-24
+Exact proposed behavior: Keep the current target behaviour: a body over 100 kb (HTTP 413 inside Express) or sent with a Content-Encoding (415) goes to the error handler and gets the generic {status:0, message:"Something went wrong. Please try again later."} reply (CHG-024 transport), without running the endpoint
+Reason for change: Reading an unlimited or compressed body is a memory/decompression risk; real clients send small uncompressed JSON (the largest is a 2,000-character query)
+Alternatives and tradeoffs: Restore legacy: treat an oversized or encoded body as [] and run the endpoint (keep a size cap but discard the body instead of failing). If this alternative is chosen, reject this CHG and fix the code to parity
+Impact: Only malformed or abusive requests; legacy-valid requests are unchanged. The reply for those requests differs (generic error instead of the endpoint's own envelope-failure reply), and no error_log row is written for them
+Acceptance scenarios: A 200 kb body to getSession returns the generic reply and runs no query; a normal getSession request is unchanged
+Human decision:
+Approval date and recognizable message/reference:
+Implementation:
+Verification:
+Remaining gaps: None
+Supersedes/superseded by:
+```
+
