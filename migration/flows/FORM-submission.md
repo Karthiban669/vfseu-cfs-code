@@ -242,6 +242,8 @@ pii-nlp reads only pii_language_script (plus error_log on errors).
 
 ## 10. Implementation plan (not authorized; for planning only)
 
+> Superseded 2026-12-24: the items below were settled later and are kept as the discovery-time record. Stack: DEC-001/016/017; pii-guard merged in-process (DEC-002, DEC-024, DEC-025); "Others" reason kept as legacy (DEC-004, CHG-010 rejected); partner contract copied from legacy (DEC-007); fail-closed (DEC-006); model load failure regex-only (DEC-031). The current plan is §11 and its implementation record.
+
 - Target stack still UNDECIDED (project.md); target files not yet named. pii-guard is already Node and may be reused as-is if the stack allows — a decision, not yet recorded.
 - Ready once the stack is chosen: FORM-01 server rules and messages, FORM-02 chain (with legacy DB-error semantics once GAP-007 is resolved), FORM-04 script gate + post-filter + spoken numbers, FORM-07.
 - Blocked or partly blocked: "Others" reason behaviour (GAP-015 / CHG-010); partner ticket contract (GAP-003); pii-guard deployment and configuration (GAP-016, GAP-024, GAP-025); fail-open vs fail-closed (GAP-017); visual parity (GAP-002).

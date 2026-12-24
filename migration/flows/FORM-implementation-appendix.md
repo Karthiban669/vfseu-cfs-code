@@ -753,7 +753,7 @@ Pinned resolved versions (package-lock): `@huggingface/transformers` 3.8.1, `onn
    - Legacy awaits `preloadModel()` before `listen`, so no request ever sees a half-loaded state.
    - On failure it logs and runs regex-only (`isNlpReady() = false`).
    - In-process: await `preloadModel()` before the backend's `listen`, otherwise early requests run regex-only.
-   - Whether a load failure should still start in regex-only mode (legacy) or refuse to start (DEC-011 states hybrid mode is loaded) is undecided (GAP-FORM-10).
+   - Load failure: settled by DEC-031 (GAP-FORM-10): start regex-only and log the failure, as legacy. The target awaits the preload before `listen` (server.ts).
 5. **Shared state and concurrency:**
    - Module-level state: `nerPipeline`, `loadError`, `EXTENDED_CITY_SET`.
    - Global `/g` regexes reset with `lastIndex = 0` (piiDetector.js:342/351/388/412/446; cuePiiDetector.js:55/113/223/264; placePiiDetector.js:62/137; spokenNumberDetector.js:72/93) are used only inside the synchronous `detectPII`/`detectCuePii`, with no `await` inside those loops, so concurrent requests on one event loop are safe.
@@ -787,7 +787,7 @@ Pinned resolved versions (package-lock): `@huggingface/transformers` 3.8.1, `onn
 | GAP-FORM-7 | CHG-013 in-progress status value (column type GAP-005) and its exact insertion point; CHG-012 attempt-counter storage (no new column). |
 | GAP-FORM-8 | CHG-020: check position, message text and key, and whether the 2000-character limit applies to pii-nlp `text`; whether the legacy 32768-byte limit (config block) is reproduced in-process. |
 | GAP-FORM-9 | CHG-016: limiter position (legacy hop is after the blank check and the script gate) and whether blank or script-blocked calls count. |
-| GAP-FORM-10 | In-process NER load-failure policy: regex-only (legacy) or fail startup. |
+| GAP-FORM-10 | In-process NER load-failure policy: regex-only (legacy) or fail startup. Settled: DEC-031 (regex-only). |
 | GAP-FORM-11 | City_map / mission_country_map / reason rows with `LIMIT 1` and no ORDER BY: the first row is DB-defined (same nature as GAP-FND-3). Keep the SQL verbatim. |
 | GAP-FORM-12 | `api/spokenDigits.json` and the pii-guard JSON copy were not compared. The api copy is primary. |
 

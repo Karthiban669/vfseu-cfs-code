@@ -51,10 +51,10 @@ Read the decision records rather than carrying choices from another project. Do 
 | Package manager/workspace | npm workspaces | DEC-001, 2026-12-23 (open-questions Q1) |
 | Router/styling approach | react-router, axios, react-select; legacy CSS and assets ported as-is | DEC-017 (2026-12-23) |
 | Database driver/procedure access | mysql2 (prepared statements); existing DB and procedures retained | DEC-001, 2026-12-23 (open-questions Q1) |
-| Authentication/session representation | UNDECIDED; preserve evidenced semantics | |
+| Authentication/session representation | No login (customer only, DEC-003). Legacy server-side session in form_sessions: ECDH P-256 + HKDF + AES-128-GCM envelope, 30-minute fixed expiry; stored session key wrapped with a server secret (CHG-002, DEC-020); missions held in memory (CHG-007, DEC-018) | DEC-003, DEC-018, DEC-020, CHG-002 (2026-12-23) |
 | Validation/email/payment libraries | Choose only when required by a discovered flow | |
 | PII detection service | pii-guard merged into the Express backend (in-process) | DEC-002, 2026-12-23 |
-| Test/check commands | UNDECIDED; execution separately requested | |
+| Test/check commands | `npm run typecheck` (backend and frontend workspaces, from modern-repo). No automated test suite yet. Each run needs a user request | RUN-002..006 (2026-12-24) |
 
 ## Database and PII
 
