@@ -77,12 +77,12 @@ Read the decision records rather than carrying choices from another project. Do 
 | Connection profile / secret reference | UNCONFIGURED; reference only, no values or connection strings |
 | Approved destination identity | UNCONFIRMED; adapter-enforced server/database binding, recorded as a non-secret alias |
 | Adapter destination/read-only enforcement evidence | UNVERIFIED |
-| Standing metadata approval status | NOT_APPROVED |
-| Approval reference/date and approving user | UNRECORDED |
+| Standing metadata approval status | BLOCKED: user approved read-only UAT metadata access 2026-12-24, but no validated protected adapter exists (UNCONFIGURED / NOT_VALIDATED). No connection made |
+| Approval reference/date and approving user | 2026-12-24, user message in session: "approve read-only UAT DB metadata access" (project owner) |
 | Approved project/database/adapter-policy version | UNCONFIRMED |
 | Allowed metadata operations | Proposed: list tables, describe columns/indexes, retrieve procedure definitions/parameters; not yet authorized |
-| Allowed object scope and purpose | UNCONFIRMED; relevant objects for requested migration discovery |
-| Expiry / revocation conditions | UNCONFIRMED; never infer indefinite permission |
+| Allowed object scope and purpose | Metadata (columns, types, keys, indexes) of form_sessions, error_log, allowed_networks, mission_country_map, country_list, city_map, city_list, reason_list, reason_list_map, language_master, language_map, language_strings, pii_language_script, tracking_link_map, request_master, ticket_api_log; purpose GAP-005, GAP-018. GAP-006, GAP-022 and GAP-FORM-2 need row/content reads, which this approval does not cover |
+| Expiry / revocation conditions | Not stated by the user: treated as this request only, not standing |
 | Row reads / arbitrary SQL / connectivity probes | EXCLUDED from standing metadata approval |
 | Procedure execution / writes / DDL | EXCLUDED from inspection permission |
 
