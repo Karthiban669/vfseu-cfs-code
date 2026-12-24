@@ -1,6 +1,6 @@
 # Verification evidence
 
-Nothing has run. Plans are not results. Use approved local synthetic or staging/UAT environments; never production. No real PII or credentials in evidence, captures, logs, or fixtures.
+Static checks only so far (install + typecheck, 2026-12-24); no runtime scenario has run. Plans are not results. Use approved local synthetic or staging/UAT environments; never production. No real PII or credentials in evidence, captures, logs, or fixtures.
 
 ## Planned scenarios
 
@@ -11,6 +11,8 @@ Nothing has run. Plans are not results. Use approved local synthetic or staging/
 
 | Run ID / date | Environment + source/target revisions | Scenario ID | Actions actually executed | Sanitized actual result | Outcome | Evidence location | Cleanup outcome | Untested scope / blockers |
 |---|---|---|---|---|---|---|---|---|
+| RUN-001 / 2026-12-24 | Local dev machine (Node 24.14.0, npm 11.7.0); target uat e9de864 + crypto.ts type fix | STATIC-INSTALL | `npm install` in modern-repo (workspaces) | 278 packages added; npm audit reports 7 vulnerabilities (1 critical vite, 4 high: @huggingface/transformers via sharp, react-router, sharp, tar; 2 moderate esbuild, react-router-dom); all fixes need major upgrades except tar | PASSED (install) | Terminal output in session | None | Vulnerability upgrades not applied (decision pending) |
+| RUN-002 / 2026-12-24 | Same | STATIC-TYPECHECK | `npm run typecheck` backend and frontend (TypeScript 5.9.3) | Backend: no errors. Frontend: 1 error TS2769 in src/api/crypto.ts (Uint8Array vs BufferSource under TS 5.7+); fixed by typing base64ToBytes as Uint8Array<ArrayBuffer> (no runtime change); re-run: no errors | PASSED after fix | Terminal output in session | tsconfig.tsbuildinfo added to .gitignore | Build, runtime, DB, crypto interop and acceptance scenarios NOT_RUN |
 
 Outcomes: PASSED, FAILED, BLOCKED. Missing coverage stays NOT_RUN in progress. For appearance, compare agreed baseline layout/assets/messages/states and representative viewport sizes. For behavior, include success, failures, permissions, state transitions, procedure effects, callbacks/jobs, and approved changes as relevant.
 

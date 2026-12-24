@@ -19,3 +19,4 @@ private-data/
 captures-private/
 .DS_Store
 Thumbs.db
+*.tsbuildinfo

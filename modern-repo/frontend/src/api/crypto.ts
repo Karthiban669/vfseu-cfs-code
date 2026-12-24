@@ -19,7 +19,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 /** `ME`: atob(String(a || "")) → bytes. atob errors propagate as in the bundle. */
-export function base64ToBytes(value: unknown): Uint8Array {
+export function base64ToBytes(value: unknown): Uint8Array<ArrayBuffer> {
   const binary = atob(String(value || ""));
   const out = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
