@@ -1,5 +1,17 @@
 // Reads configuration from the environment. Values come from the secret store /
 // .env (git-ignored); nothing secret has a default here.
+import { isAbsolute, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Backend package root (works from src/config and dist/config).
+const BACKEND_ROOT = fileURLToPath(new URL("../../", import.meta.url));
+
+// FORM-05, DEC-014/DEC-025: local NER model directory; relative paths resolve against the
+// backend package root. Default is the DEC-025 location.
+function modelDir(): string {
+  const value = process.env.PII_MODEL_DIR || "assets/models";
+  return isAbsolute(value) ? value : resolve(BACKEND_ROOT, value);
+}
 
 function required(name: string): string {
   const value = process.env[name];
@@ -34,6 +46,9 @@ export const env = {
   sessionKeyWrapKey: hexKey("SESSION_KEY_WRAP_SECRET", 32),
   // FND-01 is_from guard allow-list (legacy const CFS_IS_FROM_ALLOWED_IPS); exact string match.
   isFromAllowedIps: list("CFS_IS_FROM_ALLOWED_IPS"),
+  // PII_NER_MODEL, PII_NLP_MIN_SCORE and PII_NLP_TITLE_LOC_MIN_SCORE are read directly by
+  // the copied pii-guard modules at import time (DEC-011, DEC-024).
+  piiModelDir: modelDir(),
   db: {
     host: required("DB_HOST"),
     port: Number(process.env.DB_PORT || 3306),

@@ -1,4 +1,4 @@
-import mysql, { type RowDataPacket } from "mysql2/promise";
+import mysql, { type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import { env } from "./env.js";
 import { phpToString } from "../services/phpCompat.js";
 
@@ -38,4 +38,19 @@ export async function dbSelect(sql: string, params: Record<string, unknown> = {}
 export async function dbExecute(sql: string, params: Record<string, unknown> = {}): Promise<true> {
   await pool.query(sql, bind(params));
   return true;
+}
+
+/**
+ * INSERT followed by PDO lastInsertId() (FORM appendix §1.10): the id comes from the
+ * same statement's result, so it is the connection's own id, as a string ("0" if none).
+ */
+export async function dbInsert(sql: string, params: Record<string, unknown> = {}): Promise<string> {
+  const [result] = await pool.query<ResultSetHeader>(sql, bind(params));
+  return String(result.insertId);
+}
+
+/** Conditional UPDATE needing the matched-row count (CHG-013 claim only; legacy has no such call). */
+export async function dbExecuteCount(sql: string, params: Record<string, unknown> = {}): Promise<number> {
+  const [result] = await pool.query<ResultSetHeader>(sql, bind(params));
+  return result.affectedRows;
 }

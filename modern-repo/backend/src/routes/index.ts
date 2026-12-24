@@ -1,11 +1,13 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { getCaptcha } from "../controllers/getCaptcha.js";
 import { getCity } from "../controllers/getCity.js";
+import { formSubmission } from "../controllers/formSubmission.js";
 import { getCountry } from "../controllers/getCountry.js";
 import { getLanguageStrings } from "../controllers/getLanguageStrings.js";
 import { getReason } from "../controllers/getReason.js";
 import { getSession } from "../controllers/getSession.js";
 import { iamLive } from "../controllers/iamLive.js";
+import { piiNlp } from "../controllers/piiNlp.js";
 import { corsAndSecurityHeaders } from "../middleware/cors.js";
 import { hostAllowList } from "../middleware/hostAllowList.js";
 import { readJsonBody } from "../middleware/readJsonBody.js";
@@ -37,3 +39,5 @@ endpoint("getLanguageStrings", getLanguageStrings); // FND-05
 endpoint("GetCountry", getCountry); // FND-06
 endpoint("GetCity", getCity); // FND-07
 endpoint("getReason", getReason); // FND-08
+endpoint("formSubmission", formSubmission); // FORM-01..03
+endpoint("pii-nlp", piiNlp); // FORM-04

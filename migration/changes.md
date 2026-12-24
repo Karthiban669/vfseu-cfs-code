@@ -1,6 +1,6 @@
 # Changes from legacy
 
-Proposals CHG-001..CHG-009 (flow FND) and CHG-010..CHG-021 (flow FORM), 2026-12-23. Decided 2026-12-23 (open-questions): 13 APPROVED, 6 REJECTED, 2 SUPERSEDED. CHG-022..025 approved 2026-12-24. Implementation status per record. Core logic and UI appearance remain the baseline. Use one record per proposed deviation; do not replace original legacy evidence with the new design. Explicit approval is required before affected implementation. DDL application and runtime side effects are separately authorized.
+Proposals CHG-001..CHG-009 (flow FND) and CHG-010..CHG-021 (flow FORM), 2026-12-23. Decided 2026-12-23 (open-questions): 13 APPROVED, 6 REJECTED, 2 SUPERSEDED. CHG-022..025 approved 2026-12-24; CHG-026 approved 2026-12-24. FORM backend CHGs 011, 012, 013, 015, 016, 020, 021, 026 implemented 2026-12-24. Implementation status per record. Core logic and UI appearance remain the baseline. Use one record per proposed deviation; do not replace original legacy evidence with the new design. Explicit approval is required before affected implementation. DDL application and runtime side effects are separately authorized.
 
 ## Change record structure
 
@@ -223,7 +223,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-011
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: ticket_api_log.payload stores the partner access_key and the customer's names, email and query (commonFns.php:810-811, 907-919)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -234,7 +234,7 @@ Impact: ticket_api_log contents only; partner call unchanged
 Acceptance scenarios: to be added on approval
 Human decision: Approved: in ticket_api_log.payload replace access_key with a redaction marker, mask first_name, last_name and email_id, and omit the query/query_message. Log row still written; partner call unchanged.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/controllers/formSubmission.ts, src/services/partnerTicket.ts (masks per DEC-027) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -242,7 +242,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-012
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: Captcha never cleared or rotated server-side and no attempt limit (formSubmission:57-60)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -253,7 +253,7 @@ Impact: New error branch after the cap; UI message needed
 Acceptance scenarios: to be added on approval
 Human decision: Approved: clear form_sessions.captcha_code after every captcha check; after 5 failed captcha attempts in one session, end the session (existing session-expired reply/page). Conditions: attempt counter needs storage; no new column without separate approval. Note for implementation: the client reloads the captcha only after err_captcha_invalid, so a later validation/PII error after a correct captcha needs a reload too (confirm before implementing). AMENDED 2026-12-24 by user (implement-batch FORM): clear the stored captcha only after a WRONG captcha (a correct one stays valid until success); wrong attempts count toward the 5-attempt cap; no client change.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/services/captchaAttempts.ts (in-memory counter, DEC-028), src/services/session.ts, src/controllers/formSubmission.ts (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -261,7 +261,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-013
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: form_sessions.status set to 1 only after the partner call (up to 60 s), so concurrent submits can both pass (formSubmission:174-190, :372-383)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -272,7 +272,7 @@ Impact: form_sessions status values (no new column if an existing value can be u
 Acceptance scenarios: to be added on approval
 Human decision: Approved: claim the session atomically (conditional UPDATE from status 0 to an in-progress value) before the INSERT/ticket call; concurrent losers get 'This session has already been submitted.'; on failure the status returns to 0. No DDL; the in-progress value must fit the existing status column (check type via GAP-005).
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/controllers/formSubmission.ts (status 0->2->1, reset to 0 on failure, DEC-028), src/config/db.ts (dbExecuteCount) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -299,7 +299,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-015
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: pii-guard binds all interfaces, allows every CORS origin, exposes unauthenticated /api/contact and error text on /api/health (app.js:10-12, :31-38, :55-103)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -310,7 +310,7 @@ Impact: pii-guard config and routes; SV-02/SV-03
 Acceptance scenarios: to be added on approval
 Human decision: Approved: with pii-guard merged into the backend (DEC-002) there is no separate port or CORS; drop /api/contact and /api/health (SV-02, SV-03). An ops health check without error details may be added separately.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/app.ts (no /api/contact or /api/health), src/services/pii/piiEngine.ts (in-process) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -318,7 +318,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-016
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: pii-guard limit of 60/min per IP is shared by all users because PHP calls from one loopback address (app.js:14-19)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -329,7 +329,7 @@ Impact: pii-guard limiter
 Acceptance scenarios: to be added on approval
 Human decision: Approved: limit PII checks to 30 per minute per session (pii-nlp and the submit-time check); over the limit return the existing 'Unable to validate this field. Please try again later.' (types config).
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/services/pii/piiRateLimit.ts, src/services/pii/scanPii.ts, src/controllers/piiNlp.ts, src/controllers/formSubmission.ts (position per DEC-030) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -394,7 +394,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-020
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: No length limit on query_text / reason_other (GAP-019)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -405,7 +405,7 @@ Impact: New validation message
 Acceptance scenarios: to be added on approval
 Human decision: Approved: query_text (and reason_other, if ever sent) limited to 2000 characters — textarea maxLength plus server check; new message key (e.g. err_query_length) with text and translations to be supplied in language_strings before go-live.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/services/pii/scanPii.ts, src/controllers/piiNlp.ts, src/controllers/formSubmission.ts (2000 code points, err_query_length, DEC-029) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -413,7 +413,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-021
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM
 Legacy behavior: formSubmission catches only Exception; TypeError from array-valued fields gives HTTP 500 (formSubmission:390-394)
 Legacy evidence: see flows/FORM-submission.md, snapshot 2026-12-23
@@ -424,7 +424,7 @@ Impact: Error branch only
 Acceptance scenarios: to be added on approval
 Human decision: Approved as proposed: validate field types and catch all errors in formSubmission, returning the existing 'Something went wrong. Please try again later.'
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
+Implementation: modern-repo/backend src/controllers/formSubmission.ts, src/middleware/errorHandler.ts (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -508,7 +508,7 @@ Supersedes/superseded by:
 ```
 ```text
 CHG ID: CHG-026
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FORM-03
 Legacy behavior: Partner ticket failures write libcurl error texts (e.g. timeout wording) to error_log and ticket_api_log; libcurl redirect/proxy handling
 Legacy evidence: flows/FORM-implementation-appendix.md §2, GAP-FORM-5, snapshot 2026-12-23
@@ -519,7 +519,7 @@ Impact: Internal log message wording only
 Acceptance scenarios: Partner timeout writes an error_log 'ticket' row with Node wording; customer still gets success with the CFS id
 Human decision: Approved by user 2026-12-24 (implement-batch FORM)
 Approval date and recognizable message/reference: 2026-12-24, user answer in session (implement-batch FORM)
-Implementation:
+Implementation: modern-repo/backend src/services/partnerTicket.ts (node:https error texts), src/controllers/formSubmission.ts (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
 Verification:
 Remaining gaps: None
 Supersedes/superseded by:

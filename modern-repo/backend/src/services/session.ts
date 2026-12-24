@@ -1,6 +1,7 @@
 // FND-02 session storage, load and envelope verification (appendix §4, §6, §9a).
 import type { Request, Response } from "express";
 import { dbExecute, dbSelect, type DbRow } from "../config/db.js";
+import { isSessionEndedByCaptcha } from "./captchaAttempts.js";
 import { clientIp } from "./clientIp.js";
 import { hashEquals, openGCM, sessionKey } from "./crypto.js";
 import { writeErrorLog } from "./errorLog.js";
@@ -131,6 +132,10 @@ export async function decryptEnvelope(
   if (createdOn && Math.floor(Date.now() / 1000) - createdOn > SESSION_MAX_AGE_SECONDS) {
     return expire("Session older than 30 minutes.");
   }
+
+  // CHG-012 (amended) / DEC-028: a session that reached the wrong-captcha cap is ended
+  // for every endpoint (in-memory; lost on restart).
+  if (isSessionEndedByCaptcha(sessionId)) return expire("Invalid or expired session.");
 
   // 6: from here every reply is sealed
   setVerifiedSession(res, session);

@@ -256,3 +256,11 @@ Exact behaviour: [FORM-implementation-appendix.md](FORM-implementation-appendix.
 - **Reuse:** FND plumbing (CORS, host allow-list, readJsonBody, decryptEnvelope, sealed replies, writeErrorLog, phpCompat, client IP).
 - **No DDL.** form_sessions.status gains the value 2 in use (DEC-028); to confirm against the column type at UAT (GAP-005).
 - **Target:** backend `src/controllers/formSubmission.ts`, `src/controllers/piiNlp.ts`; services for submission, ticket, PII scan (`src/services/pii/`), spoken numbers, script gate; routes registered after the FND ones.
+
+### Implementation record (2026-12-24)
+
+- **Written (backend, uncommitted):** `src/controllers/formSubmission.ts`, `src/controllers/piiNlp.ts`, routes registered in `src/routes/index.ts`; services `partnerTicket.ts`, `formHelpers.ts`, `captchaAttempts.ts`, `session.ts` (captcha cap gives the session-expired reply), `phpCompat.ts` additions; `src/services/pii/` (`piiEngine.ts`, `scanPii.ts`, `pcre.ts`, `spokenNumbers.ts`, `piiRateLimit.ts`, verbatim `legacy/` detectors with `.d.ts` shims); `config/db.ts` (`dbInsert`, `dbExecuteCount`); `server.ts`.
+- **Startup:** the server awaits the NER preload before `listen`, as legacy pii-guard did. On load failure it logs and starts regex-only (DEC-031).
+- **Implementer choices inside approved scope:** the CHG-013 status claim replaces the `status=1` SELECT; status returns to 0 on any error after the claim. The 5th wrong captcha clears the stored code and the counter does not reset. The CHG-020 check sits right after the empty-query check and counts code points. The partner client follows up to 30 redirects with one 60 s deadline. The 32 kb body check runs before the limiter. `express-rate-limit` is now unused.
+- **Awaiting a human decision:** the pii-nlp CHG-020 reply shape `{status:0, message, error_code:"err_query_length"}` plus an error_log validation row; one-character names masked as `X***` (DEC-027 edge case); pinning `@huggingface/transformers` 3.8.1 and `onnxruntime-node` 1.21.0 for identical scores; ReDoS exposure from DB-supplied regexes (GAP-FORM-2).
+- **Verification:** typecheck only (RUN-003). Nothing has been run against a DB, the model or the partner.

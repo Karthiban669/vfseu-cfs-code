@@ -114,6 +114,62 @@ export function phpJsonEncode(value: unknown): string {
 }
 
 /**
+ * json_encode($v, JSON_UNESCAPED_UNICODE) (FORM appendix §2e, §4c): non-ASCII stays raw,
+ * "/" is escaped as "\/", U+2028/U+2029 as \u2028/\u2029.
+ */
+export function phpJsonEncodeUnescapedUnicode(value: unknown): string {
+  const json = JSON.stringify(value) ?? "null";
+  return json.replace(/[/\u2028\u2029]/g, (ch) =>
+    ch === "/" ? "\\/" : `\\u${ch.charCodeAt(0).toString(16)}`,
+  );
+}
+
+/** urlencode(): [A-Za-z0-9_.-] kept, space as "+", every other UTF-8 byte as %XX (uppercase). */
+export function phpUrlencode(s: string): string {
+  let out = "";
+  for (const byte of Buffer.from(s, "utf8")) {
+    if (
+      (byte >= 0x30 && byte <= 0x39) ||
+      (byte >= 0x41 && byte <= 0x5a) ||
+      (byte >= 0x61 && byte <= 0x7a) ||
+      byte === 0x5f ||
+      byte === 0x2e ||
+      byte === 0x2d
+    ) {
+      out += String.fromCharCode(byte);
+    } else if (byte === 0x20) {
+      out += "+";
+    } else {
+      out += `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+    }
+  }
+  return out;
+}
+
+/** `$s != 1` for a string $s under PHP 8 (FORM appendix §0): numeric strings compare as numbers. */
+export function phpStringLooselyEqualsOne(s: string): boolean {
+  if (/^[ \t\n\r\v\f]*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[ \t\n\r\v\f]*$/.test(s)) {
+    return Number(s.trim()) === 1;
+  }
+  return s === "1";
+}
+
+/** htmlspecialchars($s, ENT_QUOTES, 'UTF-8'). */
+export function phpHtmlSpecialChars(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/** nl2br(): "<br />" inserted before each \r\n, \n\r, \n or \r. */
+export function phpNl2br(s: string): string {
+  return s.replace(/(\r\n|\n\r|\n|\r)/g, "<br />$1");
+}
+
+/**
  * parse_url() for absolute URLs: host (brackets kept, no IDN, case kept) and path
  * (no query/fragment). Returns null where PHP returns false (empty host, bad port).
  * Approximation of PHP's parser for the inputs FND handles.
