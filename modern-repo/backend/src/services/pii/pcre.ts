@@ -278,3 +278,107 @@ export function breaksPhpHashDelimiter(pattern: string): boolean {
   }
   return false;
 }
+
+/**
+ * CHG-028: true when a PCRE pattern repeats a group whose body itself repeats something,
+ * e.g. (a+)+, (a*)*, (a|b+)*, ([a-z]+){2,}. Such patterns can backtrack exponentially in
+ * Node (no PCRE backtrack limit). "Repeats" means a quantifier whose maximum is above 1
+ * (*, +, {n,} or {n,m} with m > 1); ? and {0,1} cannot repeat and are not counted.
+ * Escapes and character classes are skipped, so \+ or [+*] never count as quantifiers.
+ */
+export function hasNestedQuantifier(pattern: string): boolean {
+  const p = pattern;
+  const n = p.length;
+  const groups: boolean[] = [false]; // per open group: does its body repeat something?
+  // What the next quantifier would apply to.
+  let prev: "none" | "atom" | "quant" | "group" = "none";
+  let prevGroupRepeats = false;
+  let i = 0;
+
+  const markRepeat = (): void => {
+    groups[groups.length - 1] = true;
+  };
+
+  while (i < n) {
+    const c = p.charAt(i);
+
+    if (c === "\\") {
+      const d = p.charAt(i + 1);
+      i += 2;
+      if ("pPxNgko".includes(d) && p.charAt(i) === "{") {
+        const close = p.indexOf("}", i);
+        i = close === -1 ? n : close + 1;
+      } else if (d === "Q") {
+        const end = p.indexOf("\\E", i);
+        i = end === -1 ? n : end + 2;
+      }
+      prev = "atom";
+      continue;
+    }
+
+    if (c === "[") {
+      i++;
+      if (p.charAt(i) === "^") i++;
+      if (p.charAt(i) === "]") i++; // a leading ] is literal
+      while (i < n && p.charAt(i) !== "]") {
+        if (p.charAt(i) === "\\") i += 2;
+        else if (p.charAt(i) === "[" && p.charAt(i + 1) === ":") {
+          const end = p.indexOf(":]", i + 2);
+          i = end === -1 ? i + 1 : end + 2;
+        } else i++;
+      }
+      i++; // closing ]
+      prev = "atom";
+      continue;
+    }
+
+    if (c === "(") {
+      groups.push(false);
+      prev = "none"; // so the ? in (?: (?= (?<name> is not read as a quantifier
+      i++;
+      continue;
+    }
+
+    if (c === ")") {
+      const repeats = groups.length > 1 ? (groups.pop() ?? false) : false;
+      if (repeats) markRepeat(); // the enclosing group now contains a repeat too
+      prev = "group";
+      prevGroupRepeats = repeats;
+      i++;
+      continue;
+    }
+
+    if (c === "|") {
+      prev = "none";
+      i++;
+      continue;
+    }
+
+    let repeating: boolean | null = null; // null: not a quantifier here
+    let len = 1;
+    if (c === "*" || c === "+") repeating = true;
+    else if (c === "?") repeating = false;
+    else if (c === "{") {
+      const m = /^\{(\d*)(,?)(\d*)\}/.exec(p.slice(i));
+      if (m && (m[1] !== "" || m[3] !== "")) {
+        len = m[0].length;
+        const max = m[2] === "" ? Number(m[1]) : m[3] === "" ? Infinity : Number(m[3]);
+        repeating = max > 1;
+      }
+    }
+
+    if (repeating !== null && (prev === "atom" || prev === "group")) {
+      if (repeating) {
+        if (prev === "group" && prevGroupRepeats) return true;
+        markRepeat();
+      }
+      prev = "quant"; // a following ? or + is lazy/possessive, not a new quantifier
+      i += len;
+      continue;
+    }
+
+    prev = prev === "quant" && (c === "?" || c === "+") ? "none" : "atom";
+    i++;
+  }
+  return false;
+}

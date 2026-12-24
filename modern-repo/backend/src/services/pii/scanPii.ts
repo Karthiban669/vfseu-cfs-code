@@ -3,7 +3,7 @@
 import { dbSelect, type DbRow } from "../../config/db.js";
 import { logServerError } from "../errorLog.js";
 import { asciiLower, phpEmpty, phpJsonEncodeUnescapedUnicode, phpToString, phpTrim } from "../phpCompat.js";
-import { UCP_S, UCP_S_BODY, UCP_WB, breaksPhpHashDelimiter, pcreToJs } from "./pcre.js";
+import { UCP_S, UCP_S_BODY, UCP_WB, breaksPhpHashDelimiter, pcreToJs, hasNestedQuantifier } from "./pcre.js";
 import { validatePii, type ValidatePiiResult } from "./piiEngine.js";
 import { consumePiiCheck } from "./piiRateLimit.js";
 import { spokenNumberHighlights } from "./spokenNumbers.js";
@@ -116,6 +116,8 @@ function allowedScriptRegex(code: string, script: DbRow | null): string {
  */
 function scriptGatePasses(pattern: string, source: string): boolean {
   if (breaksPhpHashDelimiter(pattern)) return false;
+  // CHG-028: a nested quantifier is refused like a regex that fails to compile (blocked).
+  if (hasNestedQuantifier(pattern)) return false;
   let re: RegExp;
   try {
     re = new RegExp(pcreToJs(pattern), "u");

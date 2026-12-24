@@ -405,7 +405,7 @@ Impact: New validation message
 Acceptance scenarios: to be added on approval
 Human decision: Approved: query_text (and reason_other, if ever sent) limited to 2000 characters — textarea maxLength plus server check; new message key (e.g. err_query_length) with text and translations to be supplied in language_strings before go-live.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation: modern-repo/backend src/services/pii/scanPii.ts, src/controllers/piiNlp.ts, src/controllers/formSubmission.ts (2000 code points, err_query_length, DEC-029) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted)
+Implementation: modern-repo/backend src/services/pii/scanPii.ts, src/controllers/piiNlp.ts, src/controllers/formSubmission.ts (2000 code points, err_query_length, DEC-029) (code written 2026-12-24, typecheck passed RUN-003; not run; uncommitted) pii-nlp length error adds field per DEC-032 (src/controllers/piiNlp.ts, RUN-005).
 Verification:
 Remaining gaps:
 Supersedes/superseded by:
@@ -541,5 +541,24 @@ Approval date and recognizable message/reference: 2026-12-24, user message in se
 Implementation: modern-repo/backend src/services/access.ts (guardIsFrom removed), src/services/clientIp.ts (cfsClientIp and public-IP helpers removed), src/controllers/getCountry.ts, src/controllers/getLanguageStrings.ts, src/config/env.ts, .env.example (typecheck passed RUN-004; not run)
 Verification:
 Remaining gaps: None
+Supersedes/superseded by:
+```
+
+```
+CHG ID: CHG-028
+Status: IMPLEMENTED
+Feature/flow IDs: FORM-04
+Legacy behavior: Per-language allowed-text patterns from pii_language_script.allowed_regex run in PHP PCRE, whose backtrack limit stops a catastrophic pattern quickly; a pattern that fails to compile takes the invalid-regex branch (blocked, language_script)
+Legacy evidence: flows/FORM-implementation-appendix.md §6 and GAP-FORM-2, snapshot 2026-12-23
+Exact proposed behavior: Before use, refuse a DB pattern that contains a nested quantifier (a quantified group whose body itself contains a quantifier, e.g. (a+)+, (a*)*, (a|b+)*) and treat it exactly like the legacy invalid-regex branch (blocked, language_script). All other patterns run unchanged
+Reason for change: Node's regex engine has no backtrack limit, so a bad DB pattern could stall the server (ReDoS)
+Alternatives and tradeoffs: Review the DB values at UAT first; accept the risk. The check may refuse a safe pattern that has a nested quantifier, which then blocks that script until the pattern is rewritten
+Impact: FORM-04 script gate only; behaviour unchanged for patterns without nested quantifiers
+Acceptance scenarios: Synthetic pattern ([a-z]+)+ is refused and the field is blocked as language_script; synthetic pattern ^[\p{Latin}\s]+$ runs as before
+Human decision: Approved by user 2026-12-24 ("Add a safety check")
+Approval date and recognizable message/reference: 2026-12-24, user answer in session, open-questions Q4
+Implementation: modern-repo/backend src/services/pii/pcre.ts (hasNestedQuantifier), src/services/pii/scanPii.ts (scriptGatePasses). Only quantifiers that can repeat (max > 1: *, +, {n,}, {n,m} with m > 1) count, on both the group and its body; ? and {0,1} are ignored, so (a+)? is allowed. Note: a pattern like ^\p{L}+(?:\s+\p{L}+)*$ IS refused under this rule (code written 2026-12-24, typecheck passed RUN-005; not run)
+Verification:
+Remaining gaps: GAP-FORM-2 (actual DB values) stays open; confirm no real pattern is refused once UAT access is approved
 Supersedes/superseded by:
 ```

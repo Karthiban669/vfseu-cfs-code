@@ -30,11 +30,11 @@ export async function piiNlp(req: Request, res: Response): Promise<void> {
     let languageCode = asciiLower(phpTrimArg(get(payload, "language_code") ?? "en"));
     if (languageCode === "") languageCode = "en";
 
-    // CHG-020 / DEC-029: reply shape not specified by the decision (see report).
+    // CHG-020 / DEC-029; reply shape per DEC-032 (submit's shape plus the field name).
     if ([...text].length > TEXT_MAX_CHARS) {
       const message = "Please enter no more than 2000 characters.";
       await writeErrorLog(req, session.session_id ?? null, EP, "validation", message);
-      reply(res, { status: 0, message, error_code: "err_query_length" });
+      reply(res, { status: 0, message, error_code: "err_query_length", field });
       return;
     }
 
