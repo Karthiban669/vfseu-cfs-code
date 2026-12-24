@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets. The Containerfile copies only from modern-repo/.
+.git
+.github
+.vscode
+deploy
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+**/CLAUDE.md
+README.md
+# Non-runtime folders: legacy PHP sources (read-only, never shipped) and migration notes.
+legacy
+migration
+# The NER model (709 MB) is downloaded and checksum-verified in the Containerfile instead.
+modern-repo/backend/assets/models

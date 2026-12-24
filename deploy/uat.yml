@@ -1,0 +1,6 @@
+# uat settings. ALWAYS read from main, even when another branch is deployed to uat.
+# Public build args only; secrets go to Parameter Store /apps/vfseu-cfs/uat/.
+# Kept disabled until the app is registered in cicd-templates and the health contract is met.
+deploy_enabled: false
+# No build_args: the image currently contains the backend only (see mig.yml). When the frontend
+# is added, use the same names as mig.yml, e.g. VITE_BASE_PATH: /vfseu_mioot/forms/DBTSA/ (DEC-023).

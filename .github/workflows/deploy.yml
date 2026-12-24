@@ -1,0 +1,29 @@
+# Caller for the standard pipeline. Do not add steps here; change cicd-templates instead.
+#   pull_request, push to main  -> build and scan only
+#   push to mig                 -> deploy to mig
+#   Run workflow (stage)        -> deploy the branch picked in "Use workflow from" (uat needs approval)
+name: deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main, mig]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage to deploy the selected branch to
+        type: choice
+        options: [mig, uat]
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+  deployments: write
+
+jobs:
+  pipeline:
+    uses: neesoftware/cicd-templates/.github/workflows/build-deploy.yml@v1
+    with:
+      stage: ${{ github.event_name == 'workflow_dispatch' && inputs.stage || (github.event_name == 'push' && github.ref == 'refs/heads/mig' && 'mig') || '' }}
+    secrets: inherit

@@ -1,0 +1,29 @@
+# Caller for the standard rollback. Run with release_id "list" first to see recent releases.
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage to roll back
+        type: choice
+        options: [mig, uat]
+        required: true
+      release_id:
+        description: "Empty = previous release, 'list' = show recent releases, or a release ID (not a commit SHA)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+  deployments: write
+
+jobs:
+  rollback:
+    uses: neesoftware/cicd-templates/.github/workflows/rollback.yml@v1
+    with:
+      stage: ${{ inputs.stage }}
+      release_id: ${{ inputs.release_id }}
+    secrets: inherit

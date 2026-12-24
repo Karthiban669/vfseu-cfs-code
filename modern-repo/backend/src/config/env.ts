@@ -40,6 +40,9 @@ function hexKey(name: string, bytes: number): Buffer {
 export const env = {
   appEnv: required("APP_ENV"),
   port: Number(required("PORT")),
+  // Platform health contract (deploy/app.yml); set by the deploy pipeline, empty locally.
+  appName: process.env.APP_NAME ?? "",
+  appSha: process.env.APP_SHA ?? "",
   apiBasePath: required("API_BASE_PATH"),
   allowedOrigins: list("ALLOWED_ORIGINS"),
   trustedProxies: list("TRUSTED_PROXIES"),

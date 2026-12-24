@@ -1,0 +1,7 @@
+# mig settings, read from the branch being deployed. Public build args only; secrets go to
+# Parameter Store /apps/vfseu-cfs/mig/ (test values only).
+# The app must be registered in cicd-templates stages/mig.yml.
+deploy_enabled: false   # true only when the user asks for it and the app is registered
+# No build_args: the image currently contains the backend only. The frontend has no screens yet
+# (GAP-002) and the backend does not serve static files. When the frontend is added to the image,
+# add its public values here, e.g. VITE_BASE_PATH and VITE_API_BASE_URL (DEC-023).

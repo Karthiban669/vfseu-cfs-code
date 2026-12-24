@@ -1,0 +1,16 @@
+# Shared settings, read from the branch being built.
+app: vfseu-cfs                 # must equal the name in cicd-templates stages/*.yml
+kind: container
+health_path: /health           # must return {"status":"ok","app":...,"sha":...}
+containerfile: Containerfile
+node_heap: auto                # NODE_OPTIONS=--max-old-space-size at 75% of the memory limit
+build:
+  runtime: node@22             # workspace engines: node >=22.12.0 (DEC-036)
+  # The app is an npm workspace in modern-repo/ (frontend + backend, one lockfile).
+  # ONNXRUNTIME_NODE_INSTALL_CUDA=skip: CPU-only NER runtime, no GPU binary download on Linux.
+  install: ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm --prefix modern-repo ci
+  # No linter is configured; the real static check is the TypeScript typecheck of both workspaces.
+  lint: npm --prefix modern-repo run typecheck
+  # No automated test suite exists yet. Until one is added, the real check here is the
+  # production dependency audit (template guidance). Replace with `npm test` when tests exist.
+  test: npm --prefix modern-repo audit --omit=dev --audit-level=high

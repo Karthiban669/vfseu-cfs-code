@@ -9,9 +9,11 @@ export function createApp() {
   // Trust X-Forwarded-For only from configured proxies (CHG-009).
   app.set("trust proxy", env.trustedProxies.length ? env.trustedProxies : false);
 
-  // Ops liveness check with no error details (allowed by CHG-015).
+  // Ops liveness check with no error details (allowed by CHG-015). Platform contract
+  // (deploy/app.yml): app name and build SHA come from APP_NAME / APP_SHA set at deploy time;
+  // no DB probe.
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok" });
+    res.json({ status: "ok", app: env.appName, sha: env.appSha });
   });
 
   // No global body parser: legacy reads the body after the CORS and host checks and
