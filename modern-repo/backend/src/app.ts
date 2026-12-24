@@ -14,7 +14,8 @@ export function createApp() {
     res.json({ status: "ok" });
   });
 
-  app.use(express.json());
+  // No global body parser: legacy reads the body after the CORS and host checks and
+  // never rejects malformed JSON, so each endpoint route reads it (middleware/readJsonBody).
   app.use(env.apiBasePath, apiRouter);
   app.use(errorHandler);
   return app;

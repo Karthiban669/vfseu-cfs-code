@@ -1,6 +1,6 @@
 # Changes from legacy
 
-Proposals CHG-001..CHG-009 (flow FND) and CHG-010..CHG-021 (flow FORM), 2026-12-23. Decided 2026-12-23 (open-questions): 13 APPROVED, 6 REJECTED, 2 SUPERSEDED; see each record. Core logic and UI appearance remain the baseline. Use one record per proposed deviation; do not replace original legacy evidence with the new design. Explicit approval is required before affected implementation. DDL application and runtime side effects are separately authorized.
+Proposals CHG-001..CHG-009 (flow FND) and CHG-010..CHG-021 (flow FORM), 2026-12-23. Decided 2026-12-23 (open-questions): 13 APPROVED, 6 REJECTED, 2 SUPERSEDED. CHG-022..025 approved 2026-12-24. Implementation status per record. Core logic and UI appearance remain the baseline. Use one record per proposed deviation; do not replace original legacy evidence with the new design. Explicit approval is required before affected implementation. DDL application and runtime side effects are separately authorized.
 
 ## Change record structure
 
@@ -31,7 +31,7 @@ An agent recommendation, silence, a TODO, or a general request to implement does
 
 ```text
 CHG ID: CHG-001
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: Commented DB credentials in db_functions.php:9-10; die() with PDO message on connect failure (:15-17)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -42,15 +42,15 @@ Impact: Backend config/error handling only; no UI or contract change
 Acceptance scenarios: to be added on approval
 Human decision: Approved as proposed: no credentials in target code; on DB connection failure return a generic client error and log details only to a redacted server log. No UI or contract change.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/backend src/middleware/errorHandler.ts, src/services/errorLog.ts (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
 
 ```text
 CHG ID: CHG-002
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: AES session key stored in plaintext hex twice (encrypt_key, decrypt_key) with session_token (getSession:27-63)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -61,15 +61,15 @@ Impact: form_sessions column contents; protocol unchanged for the browser
 Acceptance scenarios: to be added on approval
 Human decision: Approved: store the session key wrapped with a server-side key from the secret store; same form_sessions columns, no DDL, browser protocol unchanged. Use of decrypt_key (same wrapped value or empty) to be settled during implementation.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/backend src/services/crypto.ts (AES-256 single-block wrap, DEC-020), src/services/session.ts, src/config/env.ts (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
 
 ```text
 CHG ID: CHG-003
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: Captcha code from mt_rand (getCaptcha:89)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -80,15 +80,15 @@ Impact: None visible
 Acceptance scenarios: to be added on approval
 Human decision: Approved as proposed: generate the captcha with crypto.randomInt; same character set, 6-character length and image style.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/backend src/services/captcha.ts (crypto.randomInt) (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
 
 ```text
 CHG ID: CHG-004
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: Disallowed Origin echoed in ACAO on the 403 (cors.php:45)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -99,8 +99,8 @@ Impact: Response headers only
 Acceptance scenarios: to be added on approval
 Human decision: Approved as proposed: omit Access-Control-Allow-Origin for disallowed origins; same 403 body.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/backend src/middleware/cors.ts (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
@@ -126,7 +126,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-006
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: API base URL hard-coded to UAT in bundle (L27)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -137,15 +137,15 @@ Impact: Frontend build config
 Acceptance scenarios: to be added on approval
 Human decision: Approved as proposed: API base URL from build-time environment config (e.g. VITE_API_BASE_URL per environment); same path shape.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/frontend src/api/client.ts, vite.config.ts, .env.example (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
 
 ```text
 CHG ID: CHG-007
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: GetCity/getReason accept any country_id/mission_id (S9)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -156,8 +156,8 @@ Impact: New error branch; legacy-valid requests unchanged
 Acceptance scenarios: to be added on approval
 Human decision: Approved: GetCity/getReason check country_id/mission_id against the session's resolved mission maps; mismatch returns the existing 'Please select a country.' / 'Please select a city.' messages. Condition: no new column without a separate approval (legacy form_sessions does not store the resolved maps; the mechanism must be settled in implementation).
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/backend src/services/missionStore.ts (DEC-018), controllers getCountry.ts, getCity.ts, getReason.ts (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
@@ -183,7 +183,7 @@ Supersedes/superseded by:
 
 ```text
 CHG ID: CHG-009
-Status: APPROVED
+Status: IMPLEMENTED
 Feature/flow IDs: FND
 Legacy behavior: getRealIpAddr trusts CLIENT_IP/X-Forwarded-For (S8)
 Legacy evidence: see flows/FND-foundation.md, snapshot 2026-12-23
@@ -194,8 +194,8 @@ Impact: Logged ip_address values
 Acceptance scenarios: to be added on approval
 Human decision: Approved as proposed: trust proxy headers only from configured proxy addresses (Express trust proxy), otherwise the socket address, for every stored ip_address. Proxy list comes from deployment config.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
-Implementation:
-Verification:
+Implementation: modern-repo/backend src/app.ts (trust proxy), src/services/clientIp.ts (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
 Remaining gaps:
 Supersedes/superseded by:
 ```
@@ -427,6 +427,83 @@ Approval date and recognizable message/reference: 2026-12-23, user answer in ses
 Implementation:
 Verification:
 Remaining gaps:
+Supersedes/superseded by:
+```
+
+## Changes approved during FND implementation
+
+```text
+CHG ID: CHG-022
+Status: IMPLEMENTED
+Feature/flow IDs: FND-04
+Legacy behavior: Captcha text drawn with getCaptcha/monofont.ttf, which is Times New Roman Bold (Monotype/Microsoft licence, not redistributable); imagettftext size 39 (implementation appendix §9)
+Legacy evidence: flows/FND-implementation-appendix.md, snapshot 2026-12-23
+Exact proposed behavior: Draw the captcha with Liberation Serif Bold (SIL OFL, metrically compatible with Times New Roman); all other drawing parameters unchanged
+Reason for change: The legacy font cannot be shipped in the new repo
+Alternatives and tradeoffs: Licensed font installed by ops at runtime; defer captcha
+Impact: Captcha glyph shapes differ slightly; same size, layout, colours and noise
+Acceptance scenarios: Captcha image is 200x70 JPEG, 6 characters legible, same layout
+Human decision: Approved by user 2026-12-24 (implement-batch FND, option "Liberation Serif Bold")
+Approval date and recognizable message/reference: 2026-12-24, user answer in session (implement-batch FND)
+Implementation: modern-repo/backend src/services/captcha.ts; assets/fonts/LiberationSerif-Bold.ttf (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
+Remaining gaps: Font file must be added to the repo (download not yet authorized) — GAP-026
+Supersedes/superseded by:
+```
+
+```text
+CHG ID: CHG-023
+Status: IMPLEMENTED
+Feature/flow IDs: FND (all responses)
+Legacy behavior: json_encode failure on invalid UTF-8 gives an empty body or a sealed empty plaintext (appendix GAP-FND-10)
+Legacy evidence: flows/FND-implementation-appendix.md, snapshot 2026-12-23
+Exact proposed behavior: Node always encodes; the DB driver replaces invalid UTF-8 bytes with U+FFFD and the response carries the data
+Reason for change: JSON encoding cannot fail in Node; reproducing the empty body has no business value
+Alternatives and tradeoffs: Detect replacement characters and return an empty body
+Impact: Only rows containing invalid UTF-8; no effect on valid data
+Acceptance scenarios: Row with invalid bytes returns the data with U+FFFD
+Human decision: Approved by user 2026-12-24 (implement-batch FND, option "Accept the Node behaviour")
+Approval date and recognizable message/reference: 2026-12-24, user answer in session (implement-batch FND)
+Implementation: modern-repo/no code needed (Node JSON encoding) (code written 2026-12-24, not compiled or run; uncommitted)
+Verification: NOT_RUN
+Remaining gaps: None
+Supersedes/superseded by:
+```
+```text
+CHG ID: CHG-024
+Status: IMPLEMENTED
+Feature/flow IDs: FND (all endpoints)
+Legacy behavior: Errors that escape the endpoint catch (TypeError from array-valued fields where PHP trim() is uncast; allowed_networks query failure) give HTTP 500 with an empty body (appendix §0, GAP-FND-6)
+Legacy evidence: flows/FND-implementation-appendix.md, snapshot 2026-12-23
+Exact proposed behavior: Send the generic JSON {status:0, message:"Something went wrong. Please try again later."} with HTTP 200 from the Express error handler; no error_log row (as legacy); details only in the redacted server log
+Reason for change: Consistent generic error transport; no empty 500s
+Alternatives and tradeoffs: Reproduce HTTP 500 with an empty body
+Impact: Error transport for malformed requests only; valid requests unchanged
+Acceptance scenarios: Array-valued country_id on GetCity returns the generic JSON, HTTP 200, no error_log row
+Human decision: Approved by user 2026-12-24 (implement-batch FND review)
+Approval date and recognizable message/reference: 2026-12-24, user answer in session (implement-batch FND)
+Implementation: modern-repo/backend/src/middleware/errorHandler.ts; src/services/phpCompat.ts (code written, not compiled or run; uncommitted)
+Verification: NOT_RUN
+Remaining gaps: None
+Supersedes/superseded by:
+```
+
+```text
+CHG ID: CHG-025
+Status: IMPLEMENTED
+Feature/flow IDs: FND client
+Legacy behavior: Bundle logs console.error("<Name> Error:", error) with the full axios error (request config incl. session_id and sealed body); keep-alive timer not recorded as cleared on unmount
+Legacy evidence: flows/FND-implementation-appendix.md, snapshot 2026-12-23
+Exact proposed behavior: Log only the label and error message; clear the pending keep-alive debounce timer on unmount
+Reason for change: No session identifiers or payloads in the browser console; tidy cleanup
+Alternatives and tradeoffs: Log the full error object
+Impact: Browser console output only; no visible UI or API change
+Acceptance scenarios: Failed call logs '<label> <message>' with no request config
+Human decision: Approved by user 2026-12-24 (implement-batch FND review)
+Approval date and recognizable message/reference: 2026-12-24, user answer in session (implement-batch FND)
+Implementation: modern-repo/frontend/src/api/envelope.ts; src/session/SessionGuard.tsx (code written, not compiled or run; uncommitted)
+Verification: NOT_RUN
+Remaining gaps: Exact legacy console labels unknown; endpoint names used
 Supersedes/superseded by:
 ```
 

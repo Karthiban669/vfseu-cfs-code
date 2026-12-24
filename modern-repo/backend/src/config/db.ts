@@ -1,10 +1,9 @@
-import mysql from "mysql2/promise";
+import mysql, { type RowDataPacket } from "mysql2/promise";
 import { env } from "./env.js";
+import { phpToString } from "../services/phpCompat.js";
 
 // Connection pool for the existing database. Creating the pool does not connect;
 // the first query does. Parameterized statements only (backend/CLAUDE.md).
-// Legacy runs the local DBQuery fallback (DEC-005): raw parameter binding and
-// errors propagate to the endpoint's catch block.
 export const pool = mysql.createPool({
   host: env.db.host,
   port: env.db.port,
@@ -13,5 +12,30 @@ export const pool = mysql.createPool({
   password: env.db.password,
   namedPlaceholders: true,
   timezone: "Z", // PHP and MySQL both run in UTC (DEC-008)
+  dateStrings: true, // DEC-021: DATETIME stays a string; INT columns come back as numbers
   connectionLimit: 10,
 });
+
+export type DbRow = Record<string, unknown>;
+
+// DEC-005 (legacy local DBQuery): every value bound as a string (PDO::PARAM_STR under
+// emulated prepares), null as SQL NULL; errors are not caught here and propagate.
+function bind(params: Record<string, unknown>): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const [k, v] of Object.entries(params)) {
+    out[k] = v === null || v === undefined ? null : phpToString(v);
+  }
+  return out;
+}
+
+/** SELECT: list of rows ([] when empty). */
+export async function dbSelect(sql: string, params: Record<string, unknown> = {}): Promise<DbRow[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(sql, bind(params));
+  return rows as DbRow[];
+}
+
+/** Non-SELECT: legacy DBQuery returns true whatever the affected-row count. */
+export async function dbExecute(sql: string, params: Record<string, unknown> = {}): Promise<true> {
+  await pool.query(sql, bind(params));
+  return true;
+}

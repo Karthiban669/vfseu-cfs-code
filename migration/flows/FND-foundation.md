@@ -167,9 +167,27 @@ DBQuery variant (GAP-007):
 | FND-A12 | Re-run A1–A11 under the DBQuery variant confirmed live | Matches the confirmed variant (after GAP-007) |
 | FND-A13 | Visual parity of header language selector, dropdowns, captcha, expired/denied pages | Matches baseline captures (after GAP-002) |
 
-## 10. Implementation plan (not authorized; for planning only)
+## 10. Implementation plan (batch FND, 2026-12-24)
 
-- Target stack is still UNDECIDED (project.md), so target files are not yet named.
-- Ready once the stack is chosen: FND-01 (except the ACAO echo, CHG-004), FND-02/03 crypto + envelope protocol (byte-compatible with the existing bundle), FND-04, FND-07, FND-08, FND-09 client handling.
-- Blocked or partly blocked: DB error semantics for all features (GAP-007); FND-05/06 exact matching on referer_url (GAP-005, GAP-006 data/schema); timezone-sensitive expiry (GAP-008); visual parity (GAP-002).
-- Progress and verification status live in migration/progress.md and migration/verification.md.
+Exact behaviour: [FND-implementation-appendix.md](FND-implementation-appendix.md) (its header lists how each GAP-FND item is settled).
+
+- **Included (backend):** FND-01 (CORS, security headers, CL+TE check, JSON content-type check, host allow-list, is_from guard, error_log writes), FND-02 (getSession, ECDH/HKDF/AES-GCM envelope, session load/expiry, sealed replies), FND-03 (IamLive), FND-04 (getCaptcha), FND-05 (getLanguageStrings + mission resolution), FND-06 (GetCountry), FND-07 (GetCity), FND-08 (getReason).
+- **Included (frontend logic, no markup):** mac_id, key exchange and envelope (WebCrypto), API wrappers for the 7 endpoints on the single axios client, referrer/country/language/mission resolution, bootstrap sequence, keep-alive, access-denied / session-expired detection and navigation (FND-09 logic).
+- **Excluded / deferred:** FND page and header markup (session-expired, access-denied, language selector) until the React source arrives (DEC-019, GAP-002).
+- **Approved deviations applied:** CHG-001, CHG-002 (DEC-020 key wrap), CHG-003, CHG-004, CHG-006, CHG-007 (DEC-018 in-memory store), CHG-009, CHG-022, CHG-023. Rejected and therefore legacy behaviour: CHG-005.
+- **Decisions applied:** DEC-005 (local DBQuery semantics), DEC-008 (UTC), DEC-021 (typed numbers), DEC-022 (@napi-rs/canvas).
+- **Dependencies:** express, mysql2, @napi-rs/canvas (listed in backend/package.json; not installed). Font file LiberationSerif-Bold.ttf at `modern-repo/backend/assets/fonts/` is still missing (GAP-026).
+- **No DDL, no new columns.** Tables used as in §5.
+- **Target layout:** backend `src/routes` (URL → controller), `src/controllers` (request/response shaping per endpoint), `src/services` (crypto, session, host/mission resolution, DB operations, captcha drawing, error log), `src/middleware` (CORS/headers, host allow-list, envelope). Frontend `src/api` (client, crypto, envelope, endpoint wrappers), `src/session` (state, bootstrap, keep-alive, referrer resolution).
+- **Remaining blockers:** GAP-026 (font file) for captcha text rendering; GAP-005/006 for runtime verification only.
+- Status lives in migration/progress.md; verification in migration/verification.md.
+
+### Implementation record (2026-12-24)
+
+Code written by `legacy-implementer` agents (backend and frontend in parallel); not compiled, run or connected. Status per feature in migration/progress.md (all IN_PROGRESS).
+
+- Backend: `modern-repo/backend/src/` — middleware (cors, hostAllowList, readJsonBody, errorHandler), 7 controllers, services (phpCompat, crypto, clientIp, errorLog, reply, access, session, missionMaps, missionStore, language, lookups, captcha); font `backend/assets/fonts/LiberationSerif-Bold.ttf` (GAP-026 resolved).
+- Frontend: `modern-repo/frontend/src/api/` (client, types, crypto, envelope, endpoints) and `src/session/` (state, events, macId, referrer, language, selection, bootstrap, useFormBootstrap, SessionGuard, SessionProvider). Bootstrap starts only when the form page calls `useFormBootstrap` (FORM UI, after GAP-002).
+- Implementer choices within the evidence: routes accept every method (legacy never checks it); envelope check inside each controller's try (DB errors reach the endpoint catch as in legacy); no global JSON parser (legacy turns invalid JSON into an empty body); unreachable legacy branches not coded (getCaptcha "Unable to store captcha.", GetCountry partner/skill deny, getLanguageStrings code backfill); `::ffff:` IPv4 addresses normalised; SESSION_KEY_WRAP_SECRET must be 64 hex characters (DEC-020); body limit 100 kb (Express default, no legacy evidence).
+- CHG-007 details: GetCity mismatch → "Please select a country."; getReason country mismatch → "Please select a country.", pair mismatch → "Please select a city."; mismatches not logged; IDs compared as exact strings; store filled on GetCountry success.
+- Open for verification: approximations of PHP `parse_url`, float-to-string and `intval` on edge inputs; CL+TE 400 may be rejected earlier by Node's HTTP parser; captcha glyph metrics (52 px for GD size 39 at 96 dpi) and visual parity; unordered query results (GAP-FND-2/3); keep-alive registration (GAP-FND-5); browser↔backend crypto interop; CHG-007 after restart; the session_id written to error_log for validation/config/access/image logs (appendix does not say which value legacy passes; the verified session_id is used).
