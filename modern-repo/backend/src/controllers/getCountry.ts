@@ -1,7 +1,6 @@
 // FND-06 GetCountry (appendix §11); fills the CHG-007 store (DEC-018).
 import type { Request, Response } from "express";
 import type { DbRow } from "../config/db.js";
-import { guardIsFrom } from "../services/access.js";
 import { writeErrorLog } from "../services/errorLog.js";
 import { countriesForMaps, trackingLinksByKey } from "../services/lookups.js";
 import { parseReferrerCodes, resolveMissionMaps } from "../services/missionMaps.js";
@@ -25,7 +24,7 @@ export async function getCountry(req: Request, res: Response): Promise<void> {
     const verified = await decryptEnvelope(req, res, post, EP);
     if (!verified) return;
     const { payload, session } = verified;
-    if (await guardIsFrom(req, res, payload, session, EP)) return;
+    // is_from IP guard removed (CHG-027); the host allow-list still applies.
 
     const referrer = phpTrimArg(get(payload, "referrer") ?? "");
     const countryCode = asciiLower(phpTrimArg(get(payload, "country_code") ?? ""));

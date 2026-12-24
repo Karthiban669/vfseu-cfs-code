@@ -44,8 +44,6 @@ export const env = {
   allowedOrigins: list("ALLOWED_ORIGINS"),
   trustedProxies: list("TRUSTED_PROXIES"),
   sessionKeyWrapKey: hexKey("SESSION_KEY_WRAP_SECRET", 32),
-  // FND-01 is_from guard allow-list (legacy const CFS_IS_FROM_ALLOWED_IPS); exact string match.
-  isFromAllowedIps: list("CFS_IS_FROM_ALLOWED_IPS"),
   // PII_NER_MODEL, PII_NLP_MIN_SCORE and PII_NLP_TITLE_LOC_MIN_SCORE are read directly by
   // the copied pii-guard modules at import time (DEC-011, DEC-024).
   piiModelDir: modelDir(),

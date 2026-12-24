@@ -524,3 +524,22 @@ Verification:
 Remaining gaps: None
 Supersedes/superseded by:
 ```
+
+```
+CHG ID: CHG-027
+Status: IMPLEMENTED
+Feature/flow IDs: FND-01, FND-05, FND-06
+Legacy behavior: When payload is_from == 1 on a non-UAT, non-localhost host, getLanguageStrings and GetCountry allow the request only if the client IP is in CFS_IS_FROM_ALLOWED_IPS; otherwise they write an error_log 'access' row and send the sealed access_denied reply
+Legacy evidence: flows/FND-implementation-appendix.md §3 (commonFns.php:56, :63-79, :85-107), flows/FND-foundation.md FND-A11, snapshot 2026-12-23
+Exact proposed behavior: Remove the is_from IP guard and the CFS_IS_FROM_ALLOWED_IPS setting. Both endpoints accept is_from=1 from any client IP. The host allow-list (Origin/Referer against allowed_networks) and every other check stay unchanged. The frontend still sends is_from; the backend ignores it for access
+Reason for change: User decision: the origin check is enough
+Alternatives and tradeoffs: Keep the guard with an IP list from deployment config. Removing it means any client from an allowed origin can use the ?referrer= override outside UAT
+Impact: Access control on getLanguageStrings and GetCountry; no more 'is_from used from a non-allowed IP' error_log rows; acceptance scenarios FND-A11 and FND-A11b no longer apply
+Acceptance scenarios: is_from=1 on a non-UAT host from any IP with an allowed origin gets the normal reply; a disallowed origin is still refused by the host allow-list
+Human decision: Approved by user 2026-12-24 ("CFS_IS_FROM_ALLOWED_IPS remove this ip check only origin check is enough")
+Approval date and recognizable message/reference: 2026-12-24, user message in session after commit 62818a2
+Implementation: modern-repo/backend src/services/access.ts (guardIsFrom removed), src/services/clientIp.ts (cfsClientIp and public-IP helpers removed), src/controllers/getCountry.ts, src/controllers/getLanguageStrings.ts, src/config/env.ts, .env.example (typecheck passed RUN-004; not run)
+Verification:
+Remaining gaps: None
+Supersedes/superseded by:
+```

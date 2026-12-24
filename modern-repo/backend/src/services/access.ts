@@ -1,11 +1,7 @@
-// FND-01 host allow-list (appendix §2) and is_from guard (appendix §3).
-import type { Request, Response } from "express";
-import { dbSelect, type DbRow } from "../config/db.js";
-import { env } from "../config/env.js";
-import { cfsClientIp } from "./clientIp.js";
-import { writeErrorLog } from "./errorLog.js";
-import { asciiLower, get, phpIntval, phpParseHttpUrl, phpToString, phpTrim } from "./phpCompat.js";
-import { reply } from "./reply.js";
+// FND-01 host allow-list (appendix §2). The is_from IP guard (appendix §3) was removed by CHG-027.
+import type { Request } from "express";
+import { dbSelect } from "../config/db.js";
+import { asciiLower, phpParseHttpUrl, phpToString, phpTrim } from "./phpCompat.js";
 
 /** getRequestHost(): host from Origin, else Referer. */
 export function getRequestHost(req: Request): string {
@@ -37,25 +33,4 @@ export async function isAllowedHost(req: Request): Promise<boolean> {
     if (allowed !== "" && host === allowed) return true;
   }
   return false;
-}
-
-/**
- * cfs_guard_is_from(): returns true when the request was denied (sealed reply sent).
- * Host from req.hostname (GAP-FND-6 settlement).
- */
-export async function guardIsFrom(
-  req: Request,
-  res: Response,
-  payload: unknown,
-  session: DbRow,
-  endpoint: string,
-): Promise<boolean> {
-  if (phpIntval(get(payload, "is_from") ?? 0) !== 1) return false;
-  const serverHost = asciiLower(req.hostname ?? "");
-  if (serverHost.includes("uat.") || serverHost === "localhost" || serverHost === "127.0.0.1") return false;
-  const ip = cfsClientIp(req);
-  if (env.isFromAllowedIps.includes(ip)) return false;
-  await writeErrorLog(req, session.session_id ?? null, endpoint, "access", `is_from used from a non-allowed IP: ${ip}`);
-  reply(res, { status: 0, access_denied: 1, message: "Access denied." });
-  return true;
 }

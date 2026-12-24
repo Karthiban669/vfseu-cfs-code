@@ -1,6 +1,5 @@
 // FND-05 getLanguageStrings (appendix §10a). Client language_code and other keys are ignored.
 import type { Request, Response } from "express";
-import { guardIsFrom } from "../services/access.js";
 import { writeErrorLog } from "../services/errorLog.js";
 import {
   englishLanguage,
@@ -24,7 +23,7 @@ export async function getLanguageStrings(req: Request, res: Response): Promise<v
     const verified = await decryptEnvelope(req, res, post, EP);
     if (!verified) return;
     const { payload, session } = verified;
-    if (await guardIsFrom(req, res, payload, session, EP)) return;
+    // is_from IP guard removed (CHG-027); the host allow-list still applies.
 
     const countryCode = asciiLower(phpTrimArg(get(payload, "country_code") ?? ""));
     const missionCode = asciiLower(phpTrimArg(get(payload, "mission_code") ?? ""));
