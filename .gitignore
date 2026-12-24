@@ -20,3 +20,4 @@ captures-private/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+modern-repo/backend/assets/models/
