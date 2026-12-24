@@ -11,6 +11,5 @@ build:
   install: ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm --prefix modern-repo ci
   # No linter is configured; the real static check is the TypeScript typecheck of both workspaces.
   lint: npm --prefix modern-repo run typecheck
-  # No automated test suite exists yet. Until one is added, the real check here is the
-  # production dependency audit (template guidance). Replace with `npm test` when tests exist.
-  test: npm --prefix modern-repo audit --omit=dev --audit-level=high
+  # Backend unit tests (node:test via tsx): synthetic data only, no DB, network or model.
+  test: npm --prefix modern-repo test

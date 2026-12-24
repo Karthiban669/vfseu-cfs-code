@@ -50,7 +50,6 @@ export class BudgetedRegex {
       eval: true,
       workerData: { source: this.source, flags: this.flags },
     });
-    w.unref(); // never keeps the process alive on its own
     this.worker = w;
     this.ready = false;
     w.on("online", () => {
@@ -66,6 +65,16 @@ export class BudgetedRegex {
     w.on("exit", (code) => {
       if (this.worker === w) this.crashed(w, new Error(`format worker exited (${code})`));
     });
+    this.updateRef();
+  }
+
+  // Referenced only while it has work (starting, running or queued), so pending checks keep
+  // the process alive and an idle worker never does. Called after the listeners are attached:
+  // adding a "message" listener re-references the worker's port.
+  private updateRef(): void {
+    if (!this.worker) return;
+    if (this.running || this.queue.length > 0) this.worker.ref();
+    else this.worker.unref();
   }
 
   private crashed(w: Worker, err: Error): void {
@@ -89,6 +98,7 @@ export class BudgetedRegex {
     this.running = job;
     job.timer = setTimeout(() => this.timeout(job), this.budgetMs);
     this.worker.postMessage({ id: job.id, text: job.text });
+    this.updateRef();
   }
 
   private settle(out: string[]): void {
@@ -98,6 +108,7 @@ export class BudgetedRegex {
     this.running = null;
     job.resolve(out);
     this.pump();
+    this.updateRef();
   }
 
   private timeout(job: Job): void {

@@ -578,7 +578,7 @@ Human decision: Approved by user 2026-12-24 ("approve CHG-029, CHG-030 and CHG-0
 Approval date and recognizable message/reference: 2026-12-24, user message in session after commit a1e84ca (static code-quality review)
 Implementation: modern-repo/backend src/services/pii/budgetedRegex.ts (eval worker, 100 ms per job from worker ready, terminate + respawn on timeout), src/services/pii/scanPii.ts (formatHighlights/postProcess async; pattern 3 via BudgetedRegex; worker crash -> config result, DEC-006 fail-closed). Code written 2026-12-24, typecheck passed RUN-007; timing test NOT_RUN
 Verification: RUN-008 PASSED 2026-12-24 (synthetic timing test: attack stopped at ~105 ms with no hits, normal address still flagged, main thread responsive). Endpoint-level and worker-crash paths not run
-Remaining gaps: None for the timing check (RUN-008); worker-crash path untested
+Remaining gaps: Worker-crash path untested. Fix 2026-12-24 (found by the unit tests, RUN-012): the worker was unref'd before its message listener re-referenced the port, so an idle worker kept the process alive (blocked clean shutdown; no effect while the server runs). Now referenced only while it has work. terminate() confirmed to stop a worker stuck in backtracking within 7 ms
 Supersedes/superseded by:
 ```
 
