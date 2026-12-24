@@ -246,3 +246,13 @@ pii-nlp reads only pii_language_script (plus error_log on errors).
 - Ready once the stack is chosen: FORM-01 server rules and messages, FORM-02 chain (with legacy DB-error semantics once GAP-007 is resolved), FORM-04 script gate + post-filter + spoken numbers, FORM-07.
 - Blocked or partly blocked: "Others" reason behaviour (GAP-015 / CHG-010); partner ticket contract (GAP-003); pii-guard deployment and configuration (GAP-016, GAP-024, GAP-025); fail-open vs fail-closed (GAP-017); visual parity (GAP-002).
 - Depends on FND-01, FND-02, FND-04, FND-06..09.
+
+## 11. Batch plan — FORM backend (2026-12-24)
+
+Exact behaviour: [FORM-implementation-appendix.md](FORM-implementation-appendix.md) (header lists how each GAP-FORM item is settled).
+
+- **Included:** FORM-01 server rules, FORM-02 (formSubmission chain, request_master, form_sessions with CHG-012 amended and CHG-013), FORM-03 (partner ticket; TLS verification off and redirects followed per rejected CHG-017; CHG-011 masking per DEC-027; CHG-026), FORM-04 (pii-nlp endpoint, `scanPiiNlp`: script gate, in-process detection, post-filter, spoken numbers, format hits; CHG-016, CHG-020), FORM-05 (in-process pii-guard via copied detectors, DEC-024; local model DEC-025; regex-only on load failure DEC-031; no /api/contact or /api/health per CHG-015).
+- **Excluded:** FORM-06 client highlighting and all FORM UI (DEC-019, GAP-002); FORM-07 success page (UI).
+- **Reuse:** FND plumbing (CORS, host allow-list, readJsonBody, decryptEnvelope, sealed replies, writeErrorLog, phpCompat, client IP).
+- **No DDL.** form_sessions.status gains the value 2 in use (DEC-028); to confirm against the column type at UAT (GAP-005).
+- **Target:** backend `src/controllers/formSubmission.ts`, `src/controllers/piiNlp.ts`; services for submission, ticket, PII scan (`src/services/pii/`), spoken numbers, script gate; routes registered after the FND ones.

@@ -251,7 +251,7 @@ Reason for change: Captcha brute force
 Alternatives and tradeoffs: keep legacy behavior unchanged
 Impact: New error branch after the cap; UI message needed
 Acceptance scenarios: to be added on approval
-Human decision: Approved: clear form_sessions.captcha_code after every captcha check; after 5 failed captcha attempts in one session, end the session (existing session-expired reply/page). Conditions: attempt counter needs storage; no new column without separate approval. Note for implementation: the client reloads the captcha only after err_captcha_invalid, so a later validation/PII error after a correct captcha needs a reload too (confirm before implementing).
+Human decision: Approved: clear form_sessions.captcha_code after every captcha check; after 5 failed captcha attempts in one session, end the session (existing session-expired reply/page). Conditions: attempt counter needs storage; no new column without separate approval. Note for implementation: the client reloads the captcha only after err_captcha_invalid, so a later validation/PII error after a correct captcha needs a reload too (confirm before implementing). AMENDED 2026-12-24 by user (implement-batch FORM): clear the stored captcha only after a WRONG captcha (a correct one stays valid until success); wrong attempts count toward the 5-attempt cap; no client change.
 Approval date and recognizable message/reference: 2026-12-23, user answer in session (open-questions)
 Implementation:
 Verification:
@@ -506,4 +506,21 @@ Verification: NOT_RUN
 Remaining gaps: Exact legacy console labels unknown; endpoint names used
 Supersedes/superseded by:
 ```
-
+```text
+CHG ID: CHG-026
+Status: APPROVED
+Feature/flow IDs: FORM-03
+Legacy behavior: Partner ticket failures write libcurl error texts (e.g. timeout wording) to error_log and ticket_api_log; libcurl redirect/proxy handling
+Legacy evidence: flows/FORM-implementation-appendix.md §2, GAP-FORM-5, snapshot 2026-12-23
+Exact proposed behavior: Use Node's HTTP client error texts in those internal logs; redirect/proxy details follow Node's client; customer and partner-facing behaviour unchanged
+Reason for change: libcurl texts cannot be reproduced byte-exact in Node
+Alternatives and tradeoffs: Map Node errors onto libcurl-style texts
+Impact: Internal log message wording only
+Acceptance scenarios: Partner timeout writes an error_log 'ticket' row with Node wording; customer still gets success with the CFS id
+Human decision: Approved by user 2026-12-24 (implement-batch FORM)
+Approval date and recognizable message/reference: 2026-12-24, user answer in session (implement-batch FORM)
+Implementation:
+Verification:
+Remaining gaps: None
+Supersedes/superseded by:
+```
