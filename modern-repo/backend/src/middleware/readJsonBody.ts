@@ -1,6 +1,7 @@
 // Legacy readJsonBody(): json_decode(php://input, true) ?: [] (appendix §0 step 8).
 // Read regardless of Content-Type; invalid JSON, invalid UTF-8, a BOM or a non-array
-// value all become an empty body. Size limit is body-parser's default (no legacy evidence).
+// value all become an empty body. CHG-031: over 100 kb (body-parser default) or a
+// Content-Encoding body gets the generic error reply (CHG-024) instead of running.
 import express, { type RequestHandler } from "express";
 import { isPhpArray } from "../services/phpCompat.js";
 

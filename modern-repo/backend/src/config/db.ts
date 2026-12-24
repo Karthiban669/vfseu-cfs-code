@@ -11,11 +11,23 @@ export const pool = mysql.createPool({
   user: env.db.user,
   password: env.db.password,
   namedPlaceholders: true,
-  // Converts JS Date values only; it does not set the MySQL session time zone. Session
-  // expiry relies on the MySQL server running in UTC (DEC-008); see proposed CHG-030.
+  // Converts JS Date values only; the session time zone is set per connection below (CHG-030).
   timezone: "Z",
   dateStrings: true, // DEC-021: DATETIME stays a string; INT columns come back as numbers
   connectionLimit: 10,
+});
+
+// CHG-030: force every pooled connection to UTC before it is handed out, so NOW() and
+// DATETIME values match the UTC reading in session expiry whatever the server's own zone.
+// mysql2 runs commands on a connection in order, so this SET precedes the first query.
+// On failure the connection is destroyed rather than used with the wrong zone.
+pool.pool.on("connection", (conn) => {
+  conn.query("SET time_zone = '+00:00'", (err) => {
+    if (err) {
+      process.stderr.write(`[cfs] db: SET time_zone failed (${err.code ?? err.name})\n`);
+      conn.destroy();
+    }
+  });
 });
 
 export type DbRow = Record<string, unknown>;

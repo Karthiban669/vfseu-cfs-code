@@ -5,6 +5,7 @@ import { logServerError } from "../errorLog.js";
 import { asciiLower, phpEmpty, phpJsonEncodeUnescapedUnicode, phpToString, phpTrim } from "../phpCompat.js";
 import { UCP_S, UCP_S_BODY, UCP_WB, breaksPhpHashDelimiter, pcreToJs, hasNestedQuantifier } from "./pcre.js";
 import { validatePii, type ValidatePiiResult } from "./piiEngine.js";
+import { BudgetedRegex } from "./budgetedRegex.js";
 import { consumePiiCheck } from "./piiRateLimit.js";
 import { spokenNumberHighlights } from "./spokenNumbers.js";
 
@@ -236,24 +237,31 @@ const FORMAT_SOURCES = [
   `${WB}(?:${MONTH})\\.?[${SB}.\\/\\-]+${D}{1,2}(?:st|nd|rd|th)?[,${SB}.\\/\\-]+${D}{2,4}${WB}`,
   `${WB}${D}{1,5}(?:${S}*,${S}*|${S}+)(?:(?:${STREET})${S}+[\\p{L}0-9][\\p{L}0-9'.\\-]*|[\\p{L}][\\p{L}0-9'.\\-]*(?:${S}+[\\p{L}][\\p{L}0-9'.\\-]*){0,5}${S}+(?:${STREET}))(?:${S}*,${S}*[\\p{L}0-9'.\\-]+(?:${S}+[\\p{L}0-9'.\\-]*){0,4}){0,4}${WB}`,
 ];
-const FORMAT_RES = FORMAT_SOURCES.map((src) => new RegExp(src, "giu"));
+// Patterns 1 and 2 have single bounded runs and stay on the main thread. Pattern 3 (street
+// address) can backtrack catastrophically in Node, so it runs with a 100 ms budget (CHG-029).
+const FORMAT_RES = FORMAT_SOURCES.slice(0, 2).map((src) => new RegExp(src, "giu"));
+const STREET_FORMAT_BUDGET_MS = 100;
+const STREET_FORMAT = new BudgetedRegex(FORMAT_SOURCES[2] as string, "giu", STREET_FORMAT_BUDGET_MS);
 const ADDRESS_RE = /\b(?:street|st\.?|road|rd\.?|avenue|lane|drive|nagar|colony|gali|marg)\b/i;
 
-function formatHighlights(text: string): string[] {
+async function formatHighlights(text: string): Promise<string[]> {
   if (phpTrim(text) === "") return [];
   const hits: string[] = [];
+  const add = (raw: string): void => {
+    const hit = phpTrim(raw);
+    if (hit !== "" && !hits.includes(hit)) hits.push(hit);
+  };
   for (const re of FORMAT_RES) {
-    for (const m of text.matchAll(re)) {
-      const hit = phpTrim(m[0]);
-      if (hit !== "" && !hits.includes(hit)) hits.push(hit);
-    }
+    for (const m of text.matchAll(re)) add(m[0]);
   }
+  // Same order as legacy: pattern 3 hits come after patterns 1 and 2.
+  for (const raw of await STREET_FORMAT.matchAll(text)) add(raw);
   return hits;
 }
 
 // ---- §4c cfs_nlp_validate -------------------------------------------------------------
 
-function postProcess(source: string, decoded: ValidatePiiResult): PiiScanResult {
+async function postProcess(source: string, decoded: ValidatePiiResult): Promise<PiiScanResult> {
   const matches = Array.isArray(decoded.matches) ? decoded.matches : [];
   const types: string[] = [];
   const highlights: string[] = [];
@@ -278,7 +286,7 @@ function postProcess(source: string, decoded: ValidatePiiResult): PiiScanResult 
       addType("Spoken phone / ID number");
     }
   }
-  for (const f of formatHighlights(source)) {
+  for (const f of await formatHighlights(source)) {
     const resolved = resolveHighlight(source, f) || f;
     if (resolved === "" || highlights.includes(resolved) || isLabelOnly(source, resolved)) continue;
     highlights.push(resolved);
@@ -315,7 +323,14 @@ async function nlpValidate(source: string, ctx: ScanContext): Promise<PiiScanRes
   } catch {
     return configResult(); // DEC-006 fail-closed
   }
-  return postProcess(source, decoded);
+  try {
+    return await postProcess(source, decoded);
+  } catch (err) {
+    // CHG-029 format worker crash: a detection error, so fail closed (DEC-006). A budget
+    // timeout is not an error; it gives no pattern-3 hits instead.
+    logServerError("pii format worker", err);
+    return configResult();
+  }
 }
 
 /** scanPiiNlp() (§4a). Never throws for detector/script errors (blocked or config instead). */
