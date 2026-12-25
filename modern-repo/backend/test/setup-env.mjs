@@ -5,6 +5,7 @@ const synthetic = {
   APP_ENV: "test",
   PORT: "0",
   API_BASE_PATH: "/test/api",
+  ALLOWED_ORIGINS: "https://form.example.test",
   // 32 synthetic bytes as 64 hex characters (not a real secret).
   SESSION_KEY_WRAP_SECRET: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
   DB_HOST: "db.invalid",
