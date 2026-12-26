@@ -4,4 +4,5 @@
 deploy_enabled: false   # true only when the user asks for it and the app is registered
 # No build_args: the image currently contains the backend only. The frontend has no screens yet
 # (GAP-002) and the backend does not serve static files. When the frontend is added to the image,
-# add its public values here, e.g. VITE_BASE_PATH and VITE_API_BASE_URL (DEC-023).
+# add its public values here: VITE_BASE_PATH /vfseu_mioot/eforms/cfs/ and VITE_API_BASE_URL
+# /vfseu_mioot/eforms/cfs/api/ (DEC-023, DEC-038). Runtime API_BASE_PATH: /vfseu_mioot/eforms/cfs/api.

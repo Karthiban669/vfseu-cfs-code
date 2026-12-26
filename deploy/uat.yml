@@ -3,7 +3,7 @@
 # Kept disabled until the app is registered in cicd-templates and the health contract is met.
 deploy_enabled: false
 # UAT base path (DEC-038): /vfseu_mioot/eforms/cfs/, API at <base>api/ (DEC-023 rule).
-# Local/dev keeps /vfseu_mioot/forms/DBTSA/. The runtime value must match: set API_BASE_PATH
+# Same path in mig and local/dev. The runtime value must match: set API_BASE_PATH
 # to /vfseu_mioot/eforms/cfs/api in Parameter Store /apps/vfseu-cfs/uat/.
 # The image is backend-only for now (no frontend stage yet), so these build args take effect
 # once the frontend is added to the Containerfile.
