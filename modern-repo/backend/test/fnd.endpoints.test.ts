@@ -19,7 +19,26 @@ describe("health and CORS", () => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { status: "ok", app: "", sha: "" });
     assert.equal(db.log.length, 0);
+    // CHG-032: same security headers as the endpoints.
+    assert.equal(res.headers.get("x-frame-options"), "DENY");
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    assert.match(res.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
   });
+
+  for (const path of ["/", "/nope", "/test/api/unknown/", "/test/api/getsession/"]) {
+    it(`answers ${path} with a JSON 404 and the security headers (CHG-032)`, async () => {
+      const res = await fetch(`${appUrl()}${path}`, { method: "POST" });
+      assert.equal(res.status, 404);
+      assert.match(res.headers.get("content-type") ?? "", /^application\/json/);
+      assert.equal(res.headers.get("x-frame-options"), "DENY");
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(res.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+      assert.match(res.headers.get("content-security-policy") ?? "", /default-src 'self'/);
+      assert.equal(res.headers.get("x-powered-by"), null);
+      assert.deepEqual(await res.json(), { status: 0, message: "Not found." });
+      assert.equal(db.log.length, 0);
+    });
+  }
 
   it("refuses a disallowed origin with 403 and no Allow-Origin header (CHG-004)", async () => {
     const r = await post("getSession", {}, { Origin: "https://evil.example.test" });

@@ -1,5 +1,5 @@
 // FND-01 legacy cors.php, in its exact order (appendix §1); CHG-004 applied.
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { env } from "../config/env.js";
 import { asciiLower } from "../services/phpCompat.js";
 import { sendJson } from "../services/reply.js";
@@ -50,6 +50,15 @@ export const corsAndSecurityHeaders: RequestHandler = (req, res, next) => {
     }
   }
 
+  setSecurityHeaders(req, res);
+  next();
+};
+
+/**
+ * Legacy cors.php security headers. Also used by /health and the 404 handler (CHG-032),
+ * so every answer outside the endpoint pipeline carries them too.
+ */
+export function setSecurityHeaders(req: Request, res: Response): void {
   res.setHeader(
     "Content-Security-Policy",
     "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self';",
@@ -62,5 +71,4 @@ export const corsAndSecurityHeaders: RequestHandler = (req, res, next) => {
   if (req.secure) {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
   }
-  next();
-};
+}

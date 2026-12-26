@@ -620,3 +620,22 @@ Remaining gaps: None
 Supersedes/superseded by:
 ```
 
+
+```
+CHG ID: CHG-032
+Status: VERIFIED
+Feature/flow IDs: FND-01 (request pipeline), platform health contract (DEC-037)
+Legacy behavior: Legacy cors.php sets CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and HSTS (on HTTPS) for every endpoint script. A path with no endpoint script is answered by the web server (Apache 404 page), not by the app. Legacy has no /health route (added by DEC-037)
+Legacy evidence: flows/FND-implementation-appendix.md §1 (cors.php header order), snapshot 2026-12-23; target before this change: middleware/cors.ts set the headers only inside the endpoint pipeline, app.ts had no 404 handler (Express default HTML "Cannot <METHOD> <path>") and /health had no headers. Read-only security scan 2026-12-26, finding VULN-04 (migration/vulnerability-report.md, local only)
+Exact proposed behavior: The same header set (middleware/cors.ts setSecurityHeaders, unchanged values) is also sent on GET /health and on every unmatched path. Unmatched paths (including wrong-case endpoint names) get HTTP 404, Content-Type application/json, body {"status":0,"message":"Not found."}, with no DB query. Endpoint answers, the CORS 403/415 answers and the /health body are unchanged
+Reason for change: Missing headers on 404s and the default Express page are standard penetration-test findings (fingerprinting, PT-4/PT-5)
+Alternatives and tradeoffs: Leave 404s to the web server or proxy (depends on server config not yet known); set the headers app-wide before CORS (would also change the CORS refusal answers, out of the requested scope)
+Impact: Only requests to paths with no endpoint and the health check; the frontend never calls unknown paths. No DB, contract or UI change
+Acceptance scenarios: /health returns 200 with its body and the headers; "/", "/nope", "<API_BASE_PATH>/unknown/" and "<API_BASE_PATH>/getsession/" return the JSON 404 with the headers, no X-Powered-By and no DB query; all endpoint tests unchanged
+Human decision: Approved by user 2026-12-26 ("yes add the headers to 404 and health"), exact scope as above
+Approval date and recognizable message/reference: 2026-12-26, user message in session after the read-only security scan
+Implementation: modern-repo/backend src/middleware/cors.ts (setSecurityHeaders extracted, used by the pipeline), src/app.ts (/health sets the headers; JSON 404 handler before the error handler); tests in test/fnd.endpoints.test.ts
+Verification: RUN-015 (5 new checks; 103/103 tests passed; typecheck clean)
+Remaining gaps: Headers on the SPA pages themselves are set by the web server that serves the frontend (not yet configured; GAP-002)
+Supersedes/superseded by:
+```
