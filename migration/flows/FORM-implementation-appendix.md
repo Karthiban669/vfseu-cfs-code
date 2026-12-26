@@ -801,6 +801,7 @@ Existing gaps still apply: GAP-003, GAP-005, GAP-015, GAP-018, GAP-022.
 - **FORM-A18:** query `"(("`. Expected: `Please enter your query.` (empty after XSSFilter).
 - **FORM-A19:** privacy_accepted values `"1.0"` / `true` / `"true"`. Expected: accepted / accepted / `Please accept the Privacy Notice.`
 - **FORM-A20:** client country_name `"0"`. Expected: the stored country_name is the DB name; client reason_name `"0"` gives subject `"0"` but category_name from the DB.
+  - Target after CHG-033 Part A (2026-12-26): every client name is ignored; subject and category_name both come from the DB reason name.
 - **FORM-A21:** stub partner response `"{"ticket_id":"42"}"` (wrapped in quotes) → ticket 42. Response `{"data":1,"ticket_id" : 7}` (non-JSON tail) → 7 via the regex. HTTP 500 with `{"ticket_id":5}` → success 5.
 - **FORM-A22:** ticket_url ending in `/partnerConsoleAddTicket/` → posts to `…/partnerConsoleAddTicket` (no duplicated suffix).
 - **FORM-A23:** query containing `/` and `~*'` → the partner body percent-encodes `~ * ' ( )`, and the payload JSON has `\/`.

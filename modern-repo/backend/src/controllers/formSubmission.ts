@@ -1,6 +1,7 @@
 // FORM-01/02/03 formSubmission (FORM appendix §1, §2). Applies CHG-011 (DEC-027),
 // CHG-012 amended (DEC-028), CHG-013 (DEC-028), CHG-016 (DEC-030), CHG-020 (DEC-029),
-// CHG-021, CHG-026. Rejected → legacy: CHG-010 (Others), CHG-017, CHG-018, CHG-019.
+// CHG-021, CHG-026, CHG-033 Parts A and B. Rejected → legacy: CHG-010 (Others), CHG-017,
+// CHG-018, CHG-019.
 import type { Request, Response } from "express";
 import { dbExecute, dbExecuteCount, dbInsert, dbSelect, type DbRow } from "../config/db.js";
 import { recordWrongCaptcha, MAX_WRONG_CAPTCHA_ATTEMPTS } from "../services/captchaAttempts.js";
@@ -14,7 +15,6 @@ import {
   asciiLower,
   get,
   isPhpArray,
-  phpEmpty,
   phpIntval,
   phpStringLooselyEqualsOne,
   phpToString,
@@ -70,17 +70,15 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     sessionId = phpToString(session.session_id);
     const sid = sessionId;
 
-    // §1.3 inputs, in legacy order.
+    // §1.3 inputs, in legacy order. CHG-033 Part A: the client country_name, city_name and
+    // reason_name are no longer read; stored and sent names come from the validated rows.
     const countryId = field(fd, "country_id");
-    const countryName = xssFilter(field(fd, "country_name"));
     let missionId = field(fd, "mission_id");
     const cityId = field(fd, "city_id");
-    const cityName = xssFilter(field(fd, "city_name"));
     const firstName = xssFilter(field(fd, "first_name"));
     const lastName = xssFilter(field(fd, "last_name"));
     const email = field(fd, "email");
     const reasonId = field(fd, "reason_id");
-    const reasonName = xssFilter(field(fd, "reason_name"));
     const rawReasonOther = castField(fd, "reason_other");
     const rawQueryText = castField(fd, "query_text");
     const reasonOther = xssFilter(rawReasonOther);
@@ -157,10 +155,18 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     const country = countryRows[0];
     if (!country) return await fail("validation", "Invalid country.");
 
-    const cityRows = await dbSelect(
-      "SELECT cl.city_id, cl.city_name, cm.mission_id, cm.country_id FROM city_map cm INNER JOIN city_list cl ON cl.city_id = cm.city_id WHERE cl.city_id = :city_id AND cm.country_id = :country_id LIMIT 1",
-      { city_id: cityId, country_id: countryId },
-    );
+    // CHG-033 Part B: a client mission_id must be one of the city's missions; an empty one
+    // keeps the legacy fallback to the city's mission below.
+    const cityRows =
+      missionId !== ""
+        ? await dbSelect(
+            "SELECT cl.city_id, cl.city_name, cm.mission_id, cm.country_id FROM city_map cm INNER JOIN city_list cl ON cl.city_id = cm.city_id WHERE cl.city_id = :city_id AND cm.country_id = :country_id AND cm.mission_id = :mission_id LIMIT 1",
+            { city_id: cityId, country_id: countryId, mission_id: missionId },
+          )
+        : await dbSelect(
+            "SELECT cl.city_id, cl.city_name, cm.mission_id, cm.country_id FROM city_map cm INNER JOIN city_list cl ON cl.city_id = cm.city_id WHERE cl.city_id = :city_id AND cm.country_id = :country_id LIMIT 1",
+            { city_id: cityId, country_id: countryId },
+          );
     const city = cityRows[0];
     if (!city) return await fail("validation", "Invalid city.");
 
@@ -231,9 +237,10 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     const accessKey = phpTrim(phpToString(map?.access_key ?? "")); // secret: never logged
     const referredUrl = xssFilter(field(fd, "referrer"));
 
-    const resolvedCountryName = phpEmpty(countryName) ? phpToString(country.country_name ?? "") : countryName;
-    const resolvedCityName = phpEmpty(cityName) ? phpToString(city.city_name ?? "") : cityName;
-    const resolvedReasonName = phpEmpty(reasonName) ? phpToString(reason.reason_name ?? "") : reasonName;
+    // CHG-033 Part A: names from the validated rows only.
+    const resolvedCountryName = phpToString(country.country_name ?? "");
+    const resolvedCityName = phpToString(city.city_name ?? "");
+    const resolvedReasonName = phpToString(reason.reason_name ?? "");
 
     // §1.10 INSERT request_master (27 columns).
     const requestId = await dbInsert(
@@ -261,7 +268,7 @@ VALUES (:mioot_ticket_id, :partner_id, :skill_id, :access_token, :captcha_code, 
         email_id: email,
         category_id: reasonId,
         category_name: resolvedReasonName,
-        subject: isOthers ? `Other - ${reasonOther}` : reasonName, // client name, no DB fallback (GAP-022)
+        subject: isOthers ? `Other - ${reasonOther}` : resolvedReasonName, // CHG-033 Part A (closes GAP-022)
         query: queryText,
         referred_url: referredUrl !== "" ? referredUrl : null,
       },

@@ -272,7 +272,12 @@ function handle(sql: string, p: Params): Result {
     return rows(p.country_id === "10" ? [{ country_id: 10, country_name: "Testland" }] : []);
   }
   if (sql.startsWith("SELECT cl.city_id, cl.city_name, cm.mission_id")) {
-    return rows(p.city_id === "20" && p.country_id === "10" ? [{ city_id: 20, city_name: "Test City", mission_id: 30, country_id: 10 }] : []);
+    // formSubmission city check; CHG-033 Part B adds the mission condition.
+    const withMission = sql.includes("cm.mission_id = :mission_id");
+    const city = db.lookups.cities.find(
+      (c) => str(c.city_id) === p.city_id && str(c.country_id) === p.country_id && (!withMission || str(c.mission_id) === p.mission_id),
+    );
+    return rows(city ? [{ city_id: city.city_id, city_name: city.city_name, mission_id: city.mission_id, country_id: city.country_id }] : []);
   }
   if (sql.startsWith("SELECT mission_id, mission_name FROM mission_list")) {
     return rows(p.mission_id === "30" ? [{ mission_id: 30, mission_name: "Test Mission" }] : []);

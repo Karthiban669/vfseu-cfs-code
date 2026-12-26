@@ -149,6 +149,55 @@ describe("PII and script gate (§1.7)", () => {
   });
 });
 
+describe("names and mission from the DB (CHG-033 Parts A and B)", () => {
+  it("ignores client country, city and reason names in the request row and the ticket", async () => {
+    const s = await readySession();
+    const r = await submit(s, { country_name: "Spoofland", city_name: "Fake City", reason_name: "Refund approved" });
+    assert.equal(r.body.status, 1);
+    const req = db.requests[0] ?? {};
+    assert.equal(req.country_name, "Testland");
+    assert.equal(req.city_name, "Test City");
+    assert.equal(req.category_name, "Visa status");
+    assert.equal(req.subject, "Visa status");
+    const ticket = partner.calls[0] ?? {};
+    assert.equal(ticket.ticket_subject, "Visa status");
+    const message = String(ticket.query_message);
+    assert.ok(message.includes("Testland") && message.includes("Test City"));
+    assert.ok(!/Spoofland|Fake City|Refund approved/.test(message));
+  });
+
+  it("uses the DB reason name as subject when the client sends none (GAP-022)", async () => {
+    const s = await readySession();
+    await submit(s, { reason_name: "" });
+    assert.equal(db.requests[0]?.subject, "Visa status");
+  });
+
+  it("keeps the user's text in an Others subject", async () => {
+    const s = await readySession();
+    const r = await submit(s, { reason_id: "41", reason_other: "Courier question" });
+    assert.equal(r.body.status, 1);
+    assert.equal(db.requests[0]?.subject, "Other - Courier question");
+    assert.equal(partner.calls[0]?.ticket_subject, "Other - Courier question");
+  });
+
+  it("accepts the city's own mission and the empty-mission fallback", async () => {
+    const a = await readySession();
+    assert.equal((await submit(a, { mission_id: "30" })).body.status, 1);
+    const b = await readySession();
+    assert.equal((await submit(b, { mission_id: "" })).body.status, 1);
+    assert.deepEqual(db.requests.map((r) => r.mission_id), ["30", "30"]);
+  });
+
+  it("refuses a mission that does not serve the city, before any write or partner call", async () => {
+    const s = await readySession();
+    const r = await submit(s, { mission_id: "32" });
+    assert.deepEqual(r.body, { status: 0, message: "Invalid city." });
+    assert.equal(db.requests.length, 0);
+    assert.equal(partner.calls.length, 0);
+    assert.equal(db.sessions.get(s.sessionId)?.status, 0);
+  });
+});
+
 describe("successful submission", () => {
   it("stores the request, creates the partner ticket and closes the session", async () => {
     const s = await readySession();
@@ -161,7 +210,7 @@ describe("successful submission", () => {
     assert.match(String(req.mioot_ticket_id), /^CFS-[A-Z0-9]{5}$/);
     assert.equal(req.subject, "Visa status");
     assert.equal(req.mission_name, "Test Mission");
-    assert.equal(req.country_name, "Testland"); // DB fallback for an empty client name
+    assert.equal(req.country_name, "Testland"); // DB name (CHG-033 Part A)
     assert.equal(db.sessions.get(s.sessionId)?.status, 1);
 
     assert.equal(partner.calls.length, 1);
