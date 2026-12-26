@@ -21,3 +21,6 @@ captures-private/
 Thumbs.db
 *.tsbuildinfo
 modern-repo/backend/assets/models/
+
+# Security scan report: describes how to attack the app; kept local, not committed.
+migration/vulnerability-report.md
