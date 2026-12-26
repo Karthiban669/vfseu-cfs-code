@@ -9,7 +9,7 @@
 > - GAP-FND-8 → CHG-022 (Liberation Serif Bold; font file pending, GAP-026), DEC-022 (@napi-rs/canvas). Parity criterion: same size, layout, colours, noise counts and legibility; JPEG bytes are not compared.
 > - GAP-FND-9 → covered by approved CHG-003 (CSPRNG).
 > - GAP-FND-10 → CHG-023 (Node encoding behaviour accepted).
-> - Also applicable: CHG-002 with DEC-020 (single-block AES-256 key wrap, 32-hex), CHG-004, CHG-006, CHG-007 with DEC-018 (in-memory missions per session), CHG-009. Rejected: CHG-005 (no getSession limit).
+> - Also applicable: CHG-002 with DEC-020 (single-block AES-256 key wrap, 32-hex), CHG-004, CHG-006, CHG-007 with DEC-018 (in-memory missions per session), CHG-009, CHG-032 (security headers on /health and a JSON 404), CHG-035 (per-IP limit on getSession, 30 per minute). CHG-005 (rejected 2026-12-23) is superseded by CHG-035.
 
 
 # FND implementation appendix: exact legacy behaviour (static source reading only)

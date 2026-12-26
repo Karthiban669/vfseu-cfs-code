@@ -6,43 +6,14 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { call, startSession, type ClientSession } from "./helpers/client.js";
 import { db } from "./helpers/fakeDb.js";
+import { CAPTCHA, readySession, submit, validForm } from "./helpers/form.js";
 import { PARTNER_TICKET_ID, SYNTHETIC_ACCESS_KEY, partner, resetState, startHarness, stopHarness } from "./helpers/harness.js";
 
 const EXPIRED = "Your session has expired. Please return to the VFS Global website and submit the form again.";
-const CAPTCHA = "AB12C";
 
 before(startHarness);
 after(stopHarness);
 beforeEach(resetState);
-
-function validForm(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    country_id: "10",
-    city_id: "20",
-    first_name: "Tessa",
-    last_name: "Tester",
-    email: "tessa@example.test",
-    reason_id: "40",
-    reason_name: "Visa status",
-    query_text: "When will my application be processed?",
-    captcha: CAPTCHA.toLowerCase(), // compared case-insensitively
-    privacy_accepted: "1",
-    terms_accepted: "1",
-    language_code: "en",
-    ...over,
-  };
-}
-
-/** New session with a known captcha already stored (as getCaptcha would). */
-async function readySession(): Promise<ClientSession> {
-  const s = await startSession();
-  const row = db.sessions.get(s.sessionId);
-  assert.ok(row);
-  row.captcha_code = CAPTCHA;
-  return s;
-}
-
-const submit = (s: ClientSession, over: Record<string, unknown> = {}) => call("formSubmission", s, validForm(over));
 
 describe("formSubmission validation order (§1.5)", () => {
   const cases: Array<[string, Record<string, unknown>, string]> = [

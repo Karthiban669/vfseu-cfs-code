@@ -7,38 +7,15 @@ import { IP_LIMITS, consumeIpLimit } from "../src/services/ipRateLimit.js";
 import { REDIRECT_REFUSED, redirectAllowed } from "../src/services/partnerTicket.js";
 import { ORIGIN, call, post, startSession, type ClientSession } from "./helpers/client.js";
 import { db } from "./helpers/fakeDb.js";
+import { readySession, validForm } from "./helpers/form.js";
 import { partner, resetState, startHarness, stopHarness } from "./helpers/harness.js";
 
-const CAPTCHA = "AB12C";
 const GENERIC = { status: 0, message: "Something went wrong. Please try again later." };
 const UNABLE = { status: 0, message: "Unable to start session." };
 
 before(startHarness);
 after(stopHarness);
 beforeEach(resetState);
-
-async function readySession(): Promise<ClientSession> {
-  const s = await startSession();
-  const row = db.sessions.get(s.sessionId);
-  assert.ok(row);
-  row.captcha_code = CAPTCHA;
-  return s;
-}
-
-const validForm = (over: Record<string, unknown> = {}) => ({
-  country_id: "10",
-  city_id: "20",
-  first_name: "Tessa",
-  last_name: "Tester",
-  email: "tessa@example.test",
-  reason_id: "40",
-  query_text: "When will my application be processed?",
-  captcha: CAPTCHA,
-  privacy_accepted: "1",
-  terms_accepted: "1",
-  language_code: "en",
-  ...over,
-});
 
 describe("partner TLS and redirects (CHG-034)", () => {
   it("verifies certificates by default", () => {

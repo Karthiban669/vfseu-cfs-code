@@ -2,7 +2,7 @@
 // No is_from guard. Per-IP limit from CHG-035 (supersedes the CHG-005 rejection).
 import type { Request, Response } from "express";
 import { clientIp } from "../services/clientIp.js";
-import { consumeIpLimit } from "../services/ipRateLimit.js";
+import { RATE_LIMIT_LOG_MESSAGE, consumeIpLimit } from "../services/ipRateLimit.js";
 import { ecdhSessionKey, generateRandomString, sealGCM, wrapSessionKey } from "../services/crypto.js";
 import { logServerError, writeErrorLog } from "../services/errorLog.js";
 import { get, phpJsonEncode } from "../services/phpCompat.js";
@@ -18,7 +18,7 @@ export async function getSession(req: Request, res: Response): Promise<void> {
     // CHG-035: before any key generation or DB write; existing failure reply.
     const limit = consumeIpLimit("getSession", clientIp(req));
     if (!limit.allowed) {
-      if (limit.firstRefusal) await writeErrorLog(req, null, EP, "rate_limit", "Too many requests from this address.");
+      if (limit.firstRefusal) await writeErrorLog(req, null, EP, "rate_limit", RATE_LIMIT_LOG_MESSAGE);
       sendJson(res, UNABLE);
       return;
     }

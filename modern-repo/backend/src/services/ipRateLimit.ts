@@ -10,6 +10,9 @@ export const IP_LIMITS = {
 
 export type IpLimitName = keyof typeof IP_LIMITS;
 
+/** error_log message for the first refusal of a window (all limits). */
+export const RATE_LIMIT_LOG_MESSAGE = "Too many requests from this address.";
+
 const WINDOW_MS = 60_000;
 
 const windows = new Map<string, { count: number; resetAt: number; logged: boolean }>();

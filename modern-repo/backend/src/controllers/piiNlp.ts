@@ -2,6 +2,7 @@
 import type { Request, Response } from "express";
 import { clientIp } from "../services/clientIp.js";
 import { writeErrorLog } from "../services/errorLog.js";
+import { RATE_LIMIT_LOG_MESSAGE } from "../services/ipRateLimit.js";
 import { PhpTypeError, asciiLower, get, phpToString, phpTrimArg } from "../services/phpCompat.js";
 import { newScanContext, scanPiiNlp } from "../services/pii/scanPii.js";
 import { failEndpoint, reply } from "../services/reply.js";
@@ -40,7 +41,7 @@ export async function piiNlp(req: Request, res: Response): Promise<void> {
     }
 
     const scanCtx = newScanContext(sessionId, clientIp(req), () =>
-      writeErrorLog(req, sessionId, EP, "rate_limit", "Too many requests from this address."),
+      writeErrorLog(req, sessionId, EP, "rate_limit", RATE_LIMIT_LOG_MESSAGE),
     ); // CHG-035
     const scan = await scanPiiNlp(text, languageCode, scanCtx);
     reply(res, {

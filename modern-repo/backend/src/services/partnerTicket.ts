@@ -1,6 +1,7 @@
 // FORM-03 partner console ticket (FORM appendix §2e) and ticket_api_log (§2f).
 // CHG-034 (supersedes the CHG-017 rejection): certificates verified unless
-// PARTNER_TLS_VERIFY=false; redirects followed only to https on the same host. CHG-026: Node HTTP error texts go to the internal logs. CHG-011 / DEC-027:
+// PARTNER_TLS_VERIFY=false; redirects followed only to https on the same host.
+// CHG-026: Node HTTP error texts go to the internal logs. CHG-011 / DEC-027:
 // masked ticket_api_log.payload. No retry (CHG-018 rejected).
 import http from "node:http";
 import https from "node:https";

@@ -1,13 +1,13 @@
 // FORM-01/02/03 formSubmission (FORM appendix §1, §2). Applies CHG-011 (DEC-027),
 // CHG-012 amended (DEC-028), CHG-013 (DEC-028), CHG-016 (DEC-030), CHG-020 (DEC-029),
-// CHG-021, CHG-026, CHG-033 Parts A and B, CHG-035. Rejected → legacy: CHG-010 (Others), CHG-017,
-// CHG-018, CHG-019.
+// CHG-021, CHG-026, CHG-033 Parts A and B, CHG-035; the partner call applies CHG-034
+// (partnerTicket.ts). Rejected → legacy: CHG-010 (Others), CHG-018, CHG-019.
 import type { Request, Response } from "express";
 import { dbExecute, dbExecuteCount, dbInsert, dbSelect, type DbRow } from "../config/db.js";
 import { recordWrongCaptcha, MAX_WRONG_CAPTCHA_ATTEMPTS } from "../services/captchaAttempts.js";
 import { storeCaptchaCode } from "../services/captcha.js";
 import { clientIp } from "../services/clientIp.js";
-import { consumeIpLimit } from "../services/ipRateLimit.js";
+import { RATE_LIMIT_LOG_MESSAGE, consumeIpLimit } from "../services/ipRateLimit.js";
 import { logServerError, writeErrorLog } from "../services/errorLog.js";
 import { generateMiootTicketId, queryMessageTable, resolveLanguageId, xssFilter } from "../services/formHelpers.js";
 import { createPartnerConsoleTicket, logTicketApiCall, maskedTicketPayload } from "../services/partnerTicket.js";
@@ -74,7 +74,7 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
     // CHG-035: per-IP limit after the envelope check, before any validation or write.
     const limit = consumeIpLimit("formSubmission", clientIp(req));
     if (!limit.allowed) {
-      if (limit.firstRefusal) await writeErrorLog(req, sid, EP, "rate_limit", "Too many requests from this address.");
+      if (limit.firstRefusal) await writeErrorLog(req, sid, EP, "rate_limit", RATE_LIMIT_LOG_MESSAGE);
       reply(res, { status: 0, message: GENERIC_ERROR_MESSAGE });
       return;
     }
@@ -204,7 +204,7 @@ export async function formSubmission(req: Request, res: Response): Promise<void>
 
     // §1.7 PII checks on the raw (trimmed, unfiltered) text; CHG-016 counts these.
     const scanCtx = newScanContext(sid, clientIp(req), () =>
-      writeErrorLog(req, sid, EP, "rate_limit", "Too many requests from this address."),
+      writeErrorLog(req, sid, EP, "rate_limit", RATE_LIMIT_LOG_MESSAGE),
     ); // CHG-035
     const queryScan = await scanPiiNlp(rawQueryText, languageCode, scanCtx);
     if (queryScan.blocked || queryScan.warned) {

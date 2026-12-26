@@ -11,7 +11,7 @@
 > - GAP-FORM-10 → DEC-031 (regex-only on model load failure, as legacy).
 > - GAP-FORM-11 → keep SQL verbatim (`LIMIT 1` without ORDER BY stays DB-defined).
 > - GAP-FORM-12 → settled: `api/spokenDigits.json` and the pii-guard lexicon copy are byte-identical (sha256 prefix 0fbd51e906d7281a); use `services/pii/legacy/lexicon/spokenDigits.json`.
-> - Also applicable: CHG-011, CHG-012 (amended), CHG-013, CHG-015 (no /api/contact, no /api/health), CHG-016, CHG-020, CHG-021, CHG-026; DEC-002, DEC-005, DEC-006, DEC-011, DEC-013, DEC-014, DEC-021, DEC-024, DEC-025. Rejected → legacy behaviour: CHG-010 (Others reason), CHG-017 (TLS verification stays off, redirects followed), CHG-018 (no retry job), CHG-019 (name/script rules unchanged). Superseded: CHG-014.
+> - Also applicable: CHG-011, CHG-012 (amended), CHG-013, CHG-015 (no /api/contact, no /api/health), CHG-016, CHG-020, CHG-021, CHG-026, CHG-033 Parts A and B (names from the validated rows; mission checked against the city), CHG-034 (partner certificate verified unless PARTNER_TLS_VERIFY=false; redirects only to https on the same host), CHG-035 (per-IP limits: formSubmission 10, PII checks 120 per minute); DEC-002, DEC-005, DEC-006, DEC-011, DEC-013, DEC-014, DEC-021, DEC-024, DEC-025. Rejected → legacy behaviour: CHG-010 (Others reason), CHG-018 (no retry job), CHG-019 (name/script rules unchanged). Superseded: CHG-014; CHG-017 (rejected 2026-12-23) by CHG-034.
 
 # FORM implementation appendix: exact legacy backend behaviour (static source reading only)
 
@@ -339,8 +339,8 @@ Helpers:
 
 **HTTP options**
 - POST, header `Content-Type: application/x-www-form-urlencoded`.
-- TLS peer and host verification **off** (CHG-017 rejected: keep).
-- Follow redirects on. libcurl defaults apply: a 301/302/303 re-sends as GET, a 307/308 keeps POST, and the max-redirect default depends on the version (GAP-FORM-5).
+- TLS peer and host verification **off** in legacy. Target: **on** by CHG-034 (supersedes the CHG-017 rejection); `PARTNER_TLS_VERIFY=false` turns it off for one environment.
+- Follow redirects on. libcurl defaults apply: a 301/302/303 re-sends as GET, a 307/308 keeps POST, and the max-redirect default depends on the version (GAP-FORM-5). Target: CHG-034 follows a redirect only to https on the same host and port; any other redirect fails the call through the ticket-failure path.
 - Total timeout 60 s, no connect timeout, no retry, no User-Agent.
 - The HTTP status is recorded as `http_code` but **never checked**.
 

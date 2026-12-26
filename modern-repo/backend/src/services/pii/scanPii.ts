@@ -32,7 +32,12 @@ export interface ScanContext {
   scriptCache: Map<string, DbRow | null>;
 }
 
-export function newScanContext(sessionKey: string, ip = "", onIpLimit: () => Promise<void> = async () => {}): ScanContext {
+/** `ip` is required: an empty value would put every caller in one shared PII limit. */
+export function newScanContext(
+  sessionKey: string,
+  ip: string,
+  onIpLimit: () => Promise<void> = async () => {},
+): ScanContext {
   return { sessionKey, ip, onIpLimit, scriptCache: new Map() };
 }
 
