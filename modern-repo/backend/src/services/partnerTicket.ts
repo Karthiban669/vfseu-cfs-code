@@ -1,10 +1,11 @@
 // FORM-03 partner console ticket (FORM appendix §2e) and ticket_api_log (§2f).
-// CHG-017 rejected: TLS verification stays OFF (scoped to this request only) and redirects
-// are followed. CHG-026: Node HTTP error texts go to the internal logs. CHG-011 / DEC-027:
+// CHG-034 (supersedes the CHG-017 rejection): certificates verified unless
+// PARTNER_TLS_VERIFY=false; redirects followed only to https on the same host. CHG-026: Node HTTP error texts go to the internal logs. CHG-011 / DEC-027:
 // masked ticket_api_log.payload. No retry (CHG-018 rejected).
 import http from "node:http";
 import https from "node:https";
 import { dbExecute } from "../config/db.js";
+import { env } from "../config/env.js";
 import { logServerError } from "./errorLog.js";
 import { get, isPhpArray, phpIntval, phpJsonEncodeUnescapedUnicode, phpTrim, phpUrlencode } from "./phpCompat.js";
 
@@ -52,11 +53,18 @@ function requestOnce(url: URL, method: string, body: string | null, signal: Abor
     };
     const req =
       url.protocol === "https:"
-        ? https.request(url, { method, headers, signal, rejectUnauthorized: false }, onResponse) // CHG-017 rejected
+        ? https.request(url, { method, headers, signal, rejectUnauthorized: env.partnerTlsVerify }, onResponse) // CHG-034
         : http.request(url, { method, headers, signal }, onResponse); // other schemes: Node rejects
     req.on("error", reject);
     req.end(body ?? undefined);
   });
+}
+
+export const REDIRECT_REFUSED = "Redirect to another host or to http refused.";
+
+/** CHG-034: a redirect is followed only to https on the same host and port. */
+export function redirectAllowed(from: URL, to: URL): boolean {
+  return to.protocol === "https:" && to.host === from.host;
 }
 
 /** POST with libcurl-like redirect following (301/302/303 → GET, 307/308 keep POST). */
@@ -77,7 +85,9 @@ async function postForm(target: string, body: string): Promise<{ status: number;
     }
     if ([301, 302, 303, 307, 308].includes(res.status) && res.location) {
       if (hops >= MAX_REDIRECTS) throw new Error(`Maximum (${MAX_REDIRECTS}) redirects followed`);
-      url = new URL(res.location, url);
+      const next = new URL(res.location, url);
+      if (!redirectAllowed(url, next)) throw new Error(REDIRECT_REFUSED); // CHG-034
+      url = next;
       if (res.status === 303 || ((res.status === 301 || res.status === 302) && method === "POST")) {
         method = "GET";
         sendBody = null;

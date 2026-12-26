@@ -8,6 +8,8 @@ const synthetic = {
   ALLOWED_ORIGINS: "https://form.example.test",
   // 32 synthetic bytes as 64 hex characters (not a real secret).
   SESSION_KEY_WRAP_SECRET: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+  // Requests come from loopback; trusting it lets tests set X-Forwarded-For (CHG-035).
+  TRUSTED_PROXIES: "loopback",
   DB_HOST: "db.invalid",
   DB_NAME: "test",
   DB_USER: "test",

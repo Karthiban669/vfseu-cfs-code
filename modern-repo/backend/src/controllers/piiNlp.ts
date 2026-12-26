@@ -1,5 +1,6 @@
 // FORM-04 pii-nlp (FORM appendix §3) with CHG-016 (DEC-030) and CHG-020 (DEC-029).
 import type { Request, Response } from "express";
+import { clientIp } from "../services/clientIp.js";
 import { writeErrorLog } from "../services/errorLog.js";
 import { PhpTypeError, asciiLower, get, phpToString, phpTrimArg } from "../services/phpCompat.js";
 import { newScanContext, scanPiiNlp } from "../services/pii/scanPii.js";
@@ -38,7 +39,10 @@ export async function piiNlp(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const scan = await scanPiiNlp(text, languageCode, newScanContext(sessionId));
+    const scanCtx = newScanContext(sessionId, clientIp(req), () =>
+      writeErrorLog(req, sessionId, EP, "rate_limit", "Too many requests from this address."),
+    ); // CHG-035
+    const scan = await scanPiiNlp(text, languageCode, scanCtx);
     reply(res, {
       status: 1,
       field,

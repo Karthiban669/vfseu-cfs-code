@@ -7,6 +7,7 @@ import { UCP_S, UCP_S_BODY, UCP_WB, breaksPhpHashDelimiter, pcreToJs, hasNestedQ
 import { validatePii, type ValidatePiiResult } from "./piiEngine.js";
 import { BudgetedRegex } from "./budgetedRegex.js";
 import { consumePiiCheck } from "./piiRateLimit.js";
+import { consumeIpLimit } from "../ipRateLimit.js";
 import { spokenNumberHighlights } from "./spokenNumbers.js";
 
 export interface PiiScanResult {
@@ -20,14 +21,19 @@ export interface PiiScanResult {
   nlpReady: boolean;
 }
 
-/** Per-request state: script cache (legacy per-request static) and limiter key (CHG-016). */
+/**
+ * Per-request state: script cache (legacy per-request static), limiter keys (CHG-016
+ * session, CHG-035 client IP) and the once-per-window log of an IP refusal.
+ */
 export interface ScanContext {
   sessionKey: string;
+  ip: string;
+  onIpLimit: () => Promise<void>;
   scriptCache: Map<string, DbRow | null>;
 }
 
-export function newScanContext(sessionKey: string): ScanContext {
-  return { sessionKey, scriptCache: new Map() };
+export function newScanContext(sessionKey: string, ip = "", onIpLimit: () => Promise<void> = async () => {}): ScanContext {
+  return { sessionKey, ip, onIpLimit, scriptCache: new Map() };
 }
 
 const LEGACY_BODY_LIMIT_BYTES = 32768; // pii-guard express.json({limit:'32kb'}) → 413 → config
@@ -314,6 +320,12 @@ async function nlpValidate(source: string, ctx: ScanContext): Promise<PiiScanRes
   // Legacy 32 kb body limit (413 → config). Not counted by the limiter (the request never
   // reached the legacy limiter/detector, DEC-030). Unreachable for CHG-020-limited text.
   if (Buffer.byteLength(phpJsonEncodeUnescapedUnicode({ text: source }), "utf8") > LEGACY_BODY_LIMIT_BYTES) {
+    return configResult();
+  }
+  // CHG-035: per-IP count first, then the CHG-016 per-session count (DEC-030).
+  const ipLimit = consumeIpLimit("piiCheck", ctx.ip);
+  if (!ipLimit.allowed) {
+    if (ipLimit.firstRefusal) await ctx.onIpLimit();
     return configResult();
   }
   if (!consumePiiCheck(ctx.sessionKey)) return configResult(); // CHG-016 / DEC-030

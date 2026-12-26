@@ -37,6 +37,14 @@ function hexKey(name: string, bytes: number): Buffer {
   return Buffer.from(value, "hex");
 }
 
+// CHG-034: partner certificate verification; on unless explicitly "false".
+function partnerTlsVerify(): boolean {
+  const value = (process.env.PARTNER_TLS_VERIFY ?? "").trim().toLowerCase();
+  if (value === "" || value === "true") return true;
+  if (value === "false") return false;
+  throw new Error('Invalid environment variable PARTNER_TLS_VERIFY: expected "true" or "false"');
+}
+
 export const env = {
   appEnv: required("APP_ENV"),
   port: Number(required("PORT")),
@@ -47,6 +55,7 @@ export const env = {
   allowedOrigins: list("ALLOWED_ORIGINS"),
   trustedProxies: list("TRUSTED_PROXIES"),
   sessionKeyWrapKey: hexKey("SESSION_KEY_WRAP_SECRET", 32),
+  partnerTlsVerify: partnerTlsVerify(),
   // PII_NER_MODEL, PII_NLP_MIN_SCORE and PII_NLP_TITLE_LOC_MIN_SCORE are read directly by
   // the copied pii-guard modules at import time (DEC-011, DEC-024).
   piiModelDir: modelDir(),

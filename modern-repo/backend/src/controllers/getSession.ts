@@ -1,6 +1,8 @@
 // FND-02 getSession (appendix §9a). All replies plaintext; catches everything (Throwable).
-// No is_from guard and no rate limit (CHG-005 rejected).
+// No is_from guard. Per-IP limit from CHG-035 (supersedes the CHG-005 rejection).
 import type { Request, Response } from "express";
+import { clientIp } from "../services/clientIp.js";
+import { consumeIpLimit } from "../services/ipRateLimit.js";
 import { ecdhSessionKey, generateRandomString, sealGCM, wrapSessionKey } from "../services/crypto.js";
 import { logServerError, writeErrorLog } from "../services/errorLog.js";
 import { get, phpJsonEncode } from "../services/phpCompat.js";
@@ -13,6 +15,14 @@ const UNABLE = { status: 0, message: "Unable to start session." };
 export async function getSession(req: Request, res: Response): Promise<void> {
   const post: unknown = req.body;
   try {
+    // CHG-035: before any key generation or DB write; existing failure reply.
+    const limit = consumeIpLimit("getSession", clientIp(req));
+    if (!limit.allowed) {
+      if (limit.firstRefusal) await writeErrorLog(req, null, EP, "rate_limit", "Too many requests from this address.");
+      sendJson(res, UNABLE);
+      return;
+    }
+
     const macId = normalizeMacId(get(post, "mac_id") ?? "");
     if (macId === "") {
       await writeErrorLog(req, null, EP, "validation", "mac_id missing.");

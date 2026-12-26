@@ -121,7 +121,7 @@ Approval date and recognizable message/reference: 2026-12-23, user answer in ses
 Implementation:
 Verification:
 Remaining gaps:
-Supersedes/superseded by:
+Supersedes/superseded by: Superseded by CHG-035 (user re-decided 2026-12-26 after the read-only security scan)
 ```
 
 ```text
@@ -351,7 +351,7 @@ Approval date and recognizable message/reference: 2026-12-23, user answer in ses
 Implementation:
 Verification:
 Remaining gaps:
-Supersedes/superseded by:
+Supersedes/superseded by: Superseded by CHG-034 (user re-decided 2026-12-26 after the read-only security scan)
 ```
 
 ```text
@@ -660,4 +660,42 @@ Implementation: Parts A and B in modern-repo/backend src/controllers/formSubmiss
 Verification: RUN-016 (5 new checks; 108/108 tests passed; typecheck clean)
 Remaining gaps: Part C waits for the partner's answer on how ticket_subject is rendered
 Supersedes/superseded by:
+```
+
+```
+CHG ID: CHG-034
+Status: VERIFIED
+Feature/flow IDs: FORM-03 (partner ticket call)
+Legacy behavior: The partner call (commonFns.php:806-902) has TLS certificate verification off and follows redirects (libcurl), resending the POST body (applicant name, e-mail, query and the partner access_key) on 307/308 to any host and scheme. Kept in the target by the CHG-017 rejection (partnerTicket.ts:55, 63-89)
+Legacy evidence: flows/FORM-submission.md and FORM-implementation-appendix.md §2e, snapshot 2026-12-23; CHG-017; read-only security scan 2026-12-26, finding VULN-01 (High, 7.4; migration/vulnerability-report.md, local only)
+Exact proposed behavior: (1) Certificates are verified by default. A new setting PARTNER_TLS_VERIFY turns verification off for one environment only when set to "false"; empty or "true" means on; any other value stops the backend at startup. (2) Redirects are followed only when the target is https and on the same host and port as the current URL; then the libcurl method rules stay (301/302/303 → GET without body, 307/308 keep the POST). Any other redirect is not followed: the call fails with "Redirect to another host or to http refused.", which follows the existing ticket-failure path (ticket_api_log row, error_log 'ticket', request kept, customer still sees success with the CFS ticket id). The initial URL scheme from mission_country_map.ticket_url is unchanged (no scheme still means http, as legacy)
+Reason for change: Interception of applicant PII and the partner access key; redirects could move them to another host or to plain http
+Alternatives and tradeoffs: Verify with no switch (partner tickets stop if the partner certificate is bad); fix redirects only (interception risk stays); keep legacy (CHG-017)
+Impact: If the partner certificate is invalid or not publicly trusted, partner tickets fail (request stored, error logged) until PARTNER_TLS_VERIFY=false is set for that environment or the partner fixes it. New optional setting in Parameter Store. No DB, UI or response change
+Acceptance scenarios: Default setting verifies certificates; PARTNER_TLS_VERIFY=false disables it; an invalid value stops startup; a redirect to another host, or to http on the same host, is not followed, the second host receives nothing, error_log gets the 'ticket' row and the customer gets the usual success reply; a normal call is unchanged
+Human decision: Approved by user 2026-12-26 (AskUserQuestion: CHG-017 → "Verify, with off switch (Recommended)")
+Approval date and recognizable message/reference: 2026-12-26, user answer in session after "set out CHG-017 and CHG-005 again"
+Implementation: modern-repo/backend src/config/env.ts (PARTNER_TLS_VERIFY), src/services/partnerTicket.ts (rejectUnauthorized from the setting; redirectAllowed: https and same host/port only, else REDIRECT_REFUSED through the existing failure path), .env.example; tests in test/securityLimits.test.ts with a redirecting partner stub (test/helpers/harness.ts)
+Verification: RUN-017 (116/116 tests passed; typecheck clean)
+Remaining gaps: Whether the partner certificate is publicly trusted (person check before UAT)
+Supersedes/superseded by: Supersedes CHG-017
+```
+
+```
+CHG ID: CHG-035
+Status: VERIFIED
+Feature/flow IDs: FND-02 (getSession), FORM-01 (formSubmission), FORM-04 (pii-nlp and submit-time PII scans)
+Legacy behavior: No per-client limit on any endpoint. getSession is unthrottled (CHG-005 rejected); the only limits are per session (CHG-016: 30 PII checks per minute; CHG-012: 5 wrong captchas), and a new session costs one request
+Legacy evidence: flows/FND-foundation.md (S5), CHG-005, CHG-016; read-only security scan 2026-12-26, finding VULN-02 (Medium, 5.3; migration/vulnerability-report.md, local only)
+Exact proposed behavior: Per client IP (clientIp(), i.e. X-Forwarded-For only through TRUSTED_PROXIES, CHG-009), in memory per backend process, fixed one-minute windows: getSession 30 per minute, checked before any key generation or DB write; refused → the existing plaintext {"status":0,"message":"Unable to start session."}. formSubmission 10 per minute, counted for every request after the envelope is verified; refused → the existing sealed generic reply {"status":0,"message":"Something went wrong. Please try again later."}. PII checks 120 per minute, counted together with the CHG-016 per-session counter for every check that reaches the detector (pii-nlp and submit-time scans); refused → the existing config block "Unable to validate this field. Please try again later.". A refused request writes at most one error_log row ('rate_limit') per IP, endpoint and minute
+Reason for change: Session minting resets every per-session limit, so one client can load the CPU (NER), grow form_sessions and spam partner tickets
+Alternatives and tradeoffs: getSession only; keep legacy (CHG-005)
+Impact: Clients over the limit get existing failure messages; no UI text or DB change. Counters are per process and lost on restart. Requires TRUSTED_PROXIES to be set correctly in every deployed environment, otherwise all users share the proxy's address and reach the limits together
+Acceptance scenarios: The 31st getSession from one IP in a minute gets "Unable to start session." with no row inserted; another IP is unaffected; the 11th formSubmission gets the generic reply without validation, INSERT or partner call; the 121st PII check gets the config block; one error_log row per IP, endpoint and minute; all other tests unchanged
+Human decision: Approved by user 2026-12-26 (AskUserQuestion: CHG-005 → "Limit 3 endpoints (Recommended)")
+Approval date and recognizable message/reference: 2026-12-26, user answer in session after "set out CHG-017 and CHG-005 again"
+Implementation: modern-repo/backend src/services/ipRateLimit.ts (limits 30/10/120 per minute, first refusal logged once), src/controllers/getSession.ts, src/controllers/formSubmission.ts, src/controllers/piiNlp.ts, src/services/pii/scanPii.ts (IP count before the CHG-016 session count), .env.example (TRUSTED_PROXIES note); tests in test/securityLimits.test.ts (test env trusts loopback for X-Forwarded-For)
+Verification: RUN-017 (116/116 tests passed; typecheck clean)
+Remaining gaps: TRUSTED_PROXIES values per environment (platform); limit values are fixed in code
+Supersedes/superseded by: Supersedes CHG-005
 ```

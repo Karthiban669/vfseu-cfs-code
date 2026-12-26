@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../../src/app.js";
 import { pool } from "../../src/config/db.js";
+import { resetIpLimits } from "../../src/services/ipRateLimit.js";
 import { useServer } from "./client.js";
 import { db, installFakeDb } from "./fakeDb.js";
 
@@ -15,6 +16,8 @@ export const partner = {
   calls: [] as Record<string, unknown>[],
   paths: [] as string[],
   url: "",
+  /** When set, the stub answers 307 with this Location instead of a ticket (CHG-034). */
+  redirectTo: null as string | null,
 };
 
 let app: Server;
@@ -35,6 +38,12 @@ export async function startHarness(): Promise<void> {
   stub = createServer((req, res) => {
     void readBody(req).then((body) => {
       partner.paths.push(req.url ?? "");
+      if (partner.redirectTo) {
+        res.statusCode = 307;
+        res.setHeader("Location", partner.redirectTo);
+        res.end();
+        return;
+      }
       const info = new URLSearchParams(body).get("ticketinfo") ?? "{}";
       partner.calls.push(JSON.parse(info) as Record<string, unknown>);
       res.setHeader("Content-Type", "application/json");
@@ -54,6 +63,8 @@ export function resetState(): void {
   db.reset();
   partner.calls = [];
   partner.paths = [];
+  partner.redirectTo = null;
+  resetIpLimits();
   db.partnerMap = { partner_id: 5, skill_id: 6, ticket_url: partner.url, access_key: SYNTHETIC_ACCESS_KEY };
 }
 
